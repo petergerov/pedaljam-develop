@@ -10,6 +10,9 @@ import Foundation
 /// The bass's rhythm: a written bar in C (the follower moves it to the chord heard, keeping each note's degree).
 public enum BassStyle: Int, CaseIterable, Sendable {
     case held = 0, roots, rootFifth, pulse, walking
+    /// The guitar's lowest note an octave down, as it is played (a BOSS OC-5's "Lowest"): no chord, no pattern, heard in
+    /// ~60 ms (`LowNoteTracker`). The pads keep following the chord.
+    case octaver
 
     public var name: String {
         switch self {
@@ -18,6 +21,7 @@ public enum BassStyle: Int, CaseIterable, Sendable {
         case .rootFifth: "Root and Fifth"
         case .pulse: "Pulse"
         case .walking: "Walking"
+        case .octaver: "Octaver"
         }
     }
 
@@ -29,6 +33,7 @@ public enum BassStyle: Int, CaseIterable, Sendable {
         case .rootFifth: [(0, 0, 1.9, 0.85), (2, 7, 1.9, 0.75)]
         case .pulse: (0..<8).map { (Double($0) / 2, 0, 0.42, $0 % 2 == 0 ? 0.85 : 0.6) }
         case .walking: [(0, 0, 0.9, 0.85), (1, 4, 0.9, 0.7), (2, 7, 0.9, 0.78), (3, 9, 0.9, 0.7)]
+        case .octaver: []
         }
     }
 }
@@ -155,6 +160,9 @@ public final class JamEngine: @unchecked Sendable {
     /// The written note sounding now and the beat it ends on (Instant: moved when the chord changes between beats).
     private var soundingWritten: UInt8 = 0
     private var soundingEnd: Double = -1
+    /// The Octaver style's tracker of the guitar's lowest note, and whether it ran in the last buffer.
+    private let lowNote = LowNoteTracker()
+    private var octaverWasOn = false
     private var soundingVelocity: Float = 0
     private static let writtenRoot = 36    // C2: the follower moves it −5…+6 to the chord's root
     private static let writtenChord = BassChord(root: 0, quality: .major)
@@ -178,6 +186,7 @@ public final class JamEngine: @unchecked Sendable {
         bass.setSampleRate(sampleRate)
         pad.setSampleRate(sampleRate)
         bassFollow.setSampleRate(sampleRate)
+        lowNote.setSampleRate(sampleRate)
     }
 
     // MARK: Parameters
@@ -255,6 +264,13 @@ public final class JamEngine: @unchecked Sendable {
         // The guitar heard, metered before anything is written (the output may be the input's own buffers).
         inputMeter.feed(inputL, inputR, frames: frames, sampleRate: sampleRate)
         if let inputL { bassFollow.feedAudio(left: inputL, right: inputR, frames: frames) }
+        // The Octaver's tracker hears the guitar before anything is written too.
+        let octaver = bassStyle.value == BassStyle.octaver.rawValue
+        if octaver != octaverWasOn {
+            lowNote.reset(); bass.allNotesOff(); soundingEnd = -1
+            octaverWasOn = octaver
+        }
+        if octaver, let inputL { lowNote.process(left: inputL, right: inputR, frames: frames) }
         // Kits handed over by `JamKits`.
         let bb = bassKitSlot.published.load(ordering: .acquiring)
         if bb != bass.sampleKitBits { bass.setSampleKit(bits: bb); bassKitSlot.inUse.store(bb, ordering: .releasing) }
@@ -320,6 +336,17 @@ public final class JamEngine: @unchecked Sendable {
         }
 
         let style = styles[min(max(bassStyle.value, 0), styles.count - 1)]
+        // Octaver: the bass plays the guitar's lowest note an octave down, the moment the tracker has it.
+        if octaver, inputL != nil {
+            if isPlaying, bassOn.value == 1, lowNote.bassChangedAt >= 0 {
+                if lowNote.bassNote >= 12 {
+                    bass.noteOn(UInt8(min(lowNote.bassNote - 12, 127)), velocity: lowNote.bassVelocity,
+                                delay: lowNote.bassChangedAt, length: Int(8 * sampleRate))
+                } else {
+                    bass.allNotesOff(delay: lowNote.bassChangedAt)
+                }
+            }
+        }
         let bassGain: Float = bassOn.value == 1 ? bassVolume.value : 0
         let chunk = 64
         var done = 0
