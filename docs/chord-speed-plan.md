@@ -24,7 +24,7 @@ round), and a check on faster takes that nothing got worse. A step that is not f
 | 7 | More chord types (7, maj7, m7, sus, dim) | fewer confusions, the pads' colours | medium–large | later |
 | 8 | "Learn my guitar": a few chords played once tune the detector to the player's sound | distortion, odd voicings | medium | later |
 | 4 | MIDI guitar (Fishman TriplePlay, Roland GK, Jamstik): chord notes by MIDI, < 20 ms, near exact | hardware | small (MIDI notes in) | later |
-| 10 | **Octaver bass** (as the BOSS OC-5 "Lowest"): a bass style that plays the guitar's lowest note an octave or two down, tracked period by period (~10–30 ms), with no chord recognised; the pads keep following the chord | instant, but it plays what the guitar plays (inversions, passing notes) | medium | idea |
+| 10 | **Octaver bass** (as the BOSS OC-5 "Lowest"): a bass style that plays the guitar's lowest note an octave or two down, tracked period by period (~10–30 ms), with no chord recognised; the pads keep following the chord | instant, but it plays what the guitar plays (inversions, passing notes) | medium | **tried** (branch octaver-bass): a style "Octaver" |
 | 9 | PedalBeat sends the song's chart (its chords, ahead of time) by MIDI: Predict as in PedalBeat (95 % right) | the PedalBeat songs | medium, both apps | later |
 
 Also wanted: a recording of the player's own songs (Imagine, 2–3 min through the interface, with the chords and
@@ -69,3 +69,28 @@ root heard after the strum:
 Every "other" would be a wrong bass note. Basic Pitch is unreliable at its window's edge (the reason for its 70 ms
 lag), and a time-domain pitch detector on a strummed chord is either rarely sure or often wrong. Left out; a model
 trained for it (step 5) might do better.
+
+### Step 10: the Octaver bass (branch octaver-bass, 16.12.2026)
+
+A bass style "Octaver": `LowNoteTracker` follows the guitar's lowest note (low-passed at 900 Hz, ~11 kHz, a hop
+every 5.8 ms) and the bass plays it an octave down at once; no chord, no pattern; the pads keep following the chord.
+`Tools/OctaverProbe` measures it against GuitarSet's notes annotated per string (the lowest note sounding, up to E4),
+on 40 Rock and Singer-Songwriter comping takes and 24 solo takes (single notes):
+
+| Tracker | Comping: right while a note sounds | new lowest note within 0.5 s | median | Solo: right | within 0.5 s | median |
+|---|---:|---:|---:|---:|---:|---:|
+| YIN (to 70 Hz) | 26 % | 63 % | 43 ms | 69 % | 93 % | 43 ms |
+| MPM (McLeod) | 31 % | 66 % | 52 ms | 43 % | 57 % | 50 ms |
+| YIN to 38 Hz + the lowest harmonic sounding (share 0.15) | 31 % | 72 % | 59 ms | 70 % | 96 % | 54 ms |
+| the same, share 0.03 | 45 % | 84 % | 58 ms | 62 % | 95 % | 71 ms |
+| **the bass** (share 0.03, a strum takes the note held, else 2 hops more) | **50 %** | **81 %** | **61 ms** | **64 %** | **93 %** | **80 ms** |
+
+- Single notes: like an octave pedal (93 % within 0.5 s, most in 40–80 ms).
+- Strummed chords: half the time another note, mostly the fifth or the fourth above the lowest (a mic'd acoustic
+  guitar's low strings have weak fundamentals; the third harmonic is the fifth). An electric guitar's pickup has
+  stronger ones: to be tried live (GuitarSet's pickup mix `audio_mono-pickup_mix` is not downloaded here).
+- "Silent" is not caught: after the annotated note ended the bass still holds a note 65–87 % of the time (the guitar
+  rings, the tracker hears it); the bass releases only after ~0.1 s without a note.
+
+Also found: the pattern styles scheduled each note `done` frames late (its 64-frame chunk's offset counted twice):
+up to a buffer late (11 ms at 512). Fixed on this branch.

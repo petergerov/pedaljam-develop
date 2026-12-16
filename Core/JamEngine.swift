@@ -356,7 +356,7 @@ public final class JamEngine: @unchecked Sendable {
                 let end = beatPos + Double(n) * step
                 // Instant: a chord taken between beats moves the note still sounding to it now.
                 if bassFollow.takeChangeBetweenBeats(), soundingEnd > beatPos, bassOn.value == 1 {
-                    startBass(soundingWritten, velocity: soundingVelocity, delay: done,
+                    startBass(soundingWritten, velocity: soundingVelocity, delay: 0,
                               length: Int((soundingEnd - beatPos) / step))
                 }
                 var b = Int(floor(beatPos))
@@ -365,7 +365,7 @@ public final class JamEngine: @unchecked Sendable {
                     if Double(b) >= beatPos { beatTick(b) }
                     for e in style where Int(e.beat) == ((b % 4) + 4) % 4 {
                         let t = Double(b) + (e.beat - floor(e.beat))
-                        if t >= beatPos && t < end { playNote(e, at: t, delay: done + Int((t - beatPos) / step), bps: step) }
+                        if t >= beatPos && t < end { playNote(e, at: t, delay: Int((t - beatPos) / step), bps: step) }
                     }
                     b += 1
                 }
