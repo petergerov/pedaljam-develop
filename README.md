@@ -11,6 +11,8 @@ progression and then expects the next chord). A beat clock at the tempo (Play, B
 
 - **Bass**: a written bar in C (`BassStyle`: Held, Roots, Root and Fifth, Pulse, Walking), moved to the chord heard
   keeping each note's degree (`BassFollow.transposed`), Instant: a chord taken between beats moves the note sounding.
+  Or **Octaver** (try, 16.12.2026): the guitar's lowest note an octave down as it is played, no chord and no pattern
+  (`LowNoteTracker`, like a BOSS OC-5's "Lowest"; docs/chord-speed-plan.md, step 10).
   Sounds: PedalBeat's sampled bass kits (Electric Bass, Cello Section, Contrabass Arco, or any imported .pbkit) or
   the synth bass.
 - **Pads**: `PadSynth` (docs/pads.md in PedalBeat): Shimmer, Glass, Cloud, Warm, Dark Drone, Strings, Celli,
@@ -95,6 +97,8 @@ On a Mac: the app in `~/Applications` (or `/Applications`), opened once; if a ho
 | `Resources/BassKits` | built by PedalBeat's `Tools/KitBuilder`, gitignored (copy them in) | |
 | `Tools/JamDemo` | new: guitar recordings through PedalJam to WAV, and how often it follows the played chord | |
 | `Core/MIDIClockFollower.swift`, `App/MIDIClockInput.swift`, `Tools/ClockTest` | new: MIDI Clock in (the app) | |
+| `Core/Bass/LowNoteTracker.swift`, `Tools/OctaverProbe` | new: the Octaver style's lowest-note tracker, and its measurement against GuitarSet's notes | |
+| `Tools/RootProbe` | new: how soon after a strum the root can be heard (Basic Pitch, YIN): the measurement that left "the root first" out | |
 
 The copies drift from PedalBeat. If PedalJam stays, the shared code (ChordFollow, Bass, Pad, KitFormat) belongs in
 one Swift package both projects use.
@@ -201,9 +205,30 @@ The second round (learned, Play Ahead): 0.24 s (1.36), 5.0 wrong / min (before: 
 annotates every change exactly on beat 1 (a player's push ahead of the beat is not in it), so the beat may help less
 live than here; a narrower window (to 0.2 beat after) made fewer wrong changes (4.0 / min on all) but was not faster.
 
+### The Octaver bass, and the bass on time (16.12.2026, branch octaver-bass)
+
+- **Octaver** (Bass › Rhythm): `LowNoteTracker` (YIN over periods down to 38 Hz, then the lowest harmonic that
+  sounds) and the bass an octave below it. `Tools/OctaverProbe` against GuitarSet's notes (Rock and Singer-Songwriter,
+  the mic'd acoustic guitar): single notes 93 % within 0.5 s (median 80 ms); strummed chords 81 % within 0.5 s
+  (median 61 ms), but the bass holds another note half the time (mostly the fifth or fourth above the lowest). Not
+  tried yet with an electric guitar's pickup (stronger fundamentals). The whole comparison: docs/chord-speed-plan.md.
+- **The bass on time**: the pattern styles scheduled a note `done` frames late (its chunk's offset counted twice):
+  up to a buffer (11 ms at 512 frames). Fixed.
+
+```sh
+swiftc -O Core/Bass/LowNoteTracker.swift Tools/OctaverProbe/main.swift -o build/octaverprobe
+OCT_METHOD=yin|harmonic|mpm OCT_SHARE=0.03 OCT_BASS=1 ./build/octaverprobe <GuitarSet take_mic.wav>…
+swiftc -O Tools/RootProbe/main.swift -o build/rootprobe && ./build/rootprobe <comp_mic.wav>…
+JAM_STYLE=octaver ./build/jamdemo build/octaver-demo <guitar.wav>…   # to listen
+```
+
 ## Next
 
 - Kit downloads from pedalbeat-resources (the catalog PedalBeat uses), instead of bundling the string kits.
 - A pedal (MIDI): start, stop, freeze the chord (the MIDI in is there: `MIDIClockInput`).
 - A latency offset for the MIDI Clock (PedalJam's output is a buffer or two behind its input's time), set by ear.
 - The pads following the form; MIDI out of the bass and the voicing.
+- Octaver: try it live with an electric guitar; GuitarSet's pickup mix (`audio_mono-pickup_mix`) to measure it;
+  a note's end when the guitar is damped; -2 octaves; a gate on the octaver at strums only (tried: worse so far).
+- Chord detection (docs/chord-speed-plan.md): a chord score trained on GuitarSet (5), more chord types (7), MIDI
+  guitar in (4), PedalBeat's chart by MIDI (9).
