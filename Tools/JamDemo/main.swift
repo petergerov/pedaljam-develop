@@ -28,6 +28,16 @@ if let v = env["JAM_SUSTAIN_MARGIN"].flatMap(Float.init) { ChordDetector.basicPi
 if let v = env["JAM_FCONFIRM"].flatMap(Int.init) { BassFollow.frameConfirm = v }
 if let v = env["JAM_MEMHITS"].flatMap(Int.init) { BassFollow.memoryCommitHits = v }
 if let v = env["JAM_MEMMATCHED"].flatMap(Int.init) { BassFollow.memoryCommitMatched = v }
+// docs/chord-speed-plan.md: the beat (1), a run at the strum (2), the key (6).
+if let v = env["JAM_BEAT"] { ChordDetector.beatTuning.on = v == "1" }
+if let v = env["JAM_BEAT_EARLY"].flatMap(Double.init) { ChordDetector.beatTuning.early = v }
+if let v = env["JAM_BEAT_LATE"].flatMap(Double.init) { ChordDetector.beatTuning.late = v }
+if let v = env["JAM_BEAT_LATESEC"].flatMap(Double.init) { ChordDetector.beatTuning.lateSeconds = v }
+if let v = env["JAM_BEAT_BONUS"].flatMap(Int.init) { ChordDetector.beatTuning.bonus = v }
+if let v = env["JAM_BEAT_PENALTY"].flatMap(Int.init) { ChordDetector.beatTuning.penalty = v }
+if let v = env["JAM_ONSETRUN"].flatMap(Double.init) { ChordDetector.onsetRunDelay = v }
+if let v = env["JAM_KEY"] { ChordDetector.estimatesKey = v == "1" }
+if let v = env["JAM_KEYMIN"].flatMap(Int.init) { ChordDetector.keyMinChords = v }
 /// The take played this many times in a row (GuitarSet's takes are one round of the form and start on beat 1: a
 /// song whose verse comes again), and the round the latency is measured from (1: all).
 let repeats = max(env["JAM_REPEAT"].flatMap(Int.init) ?? 1, 1)
@@ -158,6 +168,12 @@ for path in args.dropFirst(2) {
         print("  → \(out.path)")
         print("  " + changes.prefix(14).joined(separator: " · "))
     }
+}
+// Raw numbers, to combine runs in parallel (JAM_RAW=1).
+if env["JAM_RAW"] == "1" {
+    print("RAW match \(totalMatch) frames \(totalFrames) changes \(allChanges) wrong \(allWrong) seconds \(allSeconds)")
+    print("RAW bass " + allBass.map { String(format: "%.4f", $0) }.joined(separator: " "))
+    print("RAW pad " + allPad.map { String(format: "%.4f", $0) }.joined(separator: " "))
 }
 if totalFrames > 0 {
     print(String(format: "ALL: follows the played chord %.1f %% of the time", Double(totalMatch) / Double(totalFrames) * 100))

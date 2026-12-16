@@ -111,6 +111,18 @@ xcodebuild -project PedalJam.xcodeproj -scheme PedalJam-macOS -configuration Rel
 Signed for this Mac (Developer ID): see `build/PedalJam.app` after
 `xcodebuild … CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Developer ID Application" build`.
 
+## Installer (macOS)
+
+```sh
+./Tools/package-macos.sh              # build/package/PedalJam-<version>.pkg
+NOTARIZE=1 ./Tools/package-macos.sh   # notarized (once: xcrun notarytool store-credentials PedalJam)
+```
+
+A signed installer (Developer ID Application / Installer, team C9LBGZNZ6P, hardened runtime) that puts PedalJam.app,
+with its plug-in, Basic Pitch and the bass kits (`Resources/BassKits`, copied in from PedalBeat), into /Applications.
+It checks that the app carries the model, the kits and the audio input entitlement. Not notarized, other Macs refuse
+it (Gatekeeper: "Unnotarized Developer ID").
+
 ## Measure
 
 ```sh
@@ -119,6 +131,7 @@ swiftc -O -import-objc-header Core/PedalJam-Bridging-Header.h -I Core -D PEDALBE
 ./build/jamdemo build/jam-demo ../pedalbeat-data/datasets/guitarset/audio_mono-mic/00_BN1-129-Eb_comp_mic.wav
 # JAM_PAD=celli JAM_STYLE=walking for other sounds; JAM_WAV=0 only measures
 # JAM_REPEAT=2 JAM_MEASURE_FROM=2: each take twice, measured in the second round (learning)
+# JAM_BEAT=0, JAM_BEAT_EARLY/LATE/LATESEC/BONUS/PENALTY=, JAM_ONSETRUN=-1 (off), JAM_KEY=0, JAM_RAW=1 (numbers to combine),
 # JAM_PADCHANGE=smooth, JAM_MEMCOMMIT=0 (Play Ahead off), JAM_MEMHITS=, JAM_INSTANTALL=0, JAM_HOP=, JAM_FASTCONF=,
 # JAM_CONFIRM_ONSET=, JAM_CONFIRM_SUSTAIN=, JAM_NOVELTY=, JAM_SUSTAIN_MARGIN=, JAM_FCONFIRM= (detection knobs)
 ```
@@ -165,6 +178,28 @@ recording twice, so kinder than a real second verse).
 
 Tried and left out: Basic Pitch every 0.05 s (no faster in the median, 6.3 wrong / min), one confirmation less in
 the detector (the same, 6.0 / min). Pads "take" is where their crossfade starts.
+
+### The beat, the strum, the key (16.12.2026, docs/chord-speed-plan.md)
+
+- **The beat** (`ChordDetector.BeatTuning`, Bass Follow's beat clock): chords change on beats 1 and 3. A change heard
+  from 0.1 beat before one of them to 0.3 beat (at least 0.2 s) after it needs a model run less, one between them a
+  run more. Only while the beats run (playing, any tempo source).
+- **A run at the strum** (`ChordDetector.onsetRunDelay`, 0.08 s): Basic Pitch runs 80 ms after a strum, not only on
+  its 0.1 s grid (`BasicPitchEngine.requestRun`).
+- **The key** (`ChordDetector.estimatesKey`): the key prior took C major / A minor (PedalJam's song root 0) for every
+  song; now it is the key the chords played so far fit (from three chords on; none before).
+
+| First round | 48 slow takes: followed | Bass and pads | Wrong / min | All 180 comping takes | | |
+|---|---:|---:|---:|---:|---:|---:|
+| Before | 80 % | 0.43 s (p90 1.57) | 4.4 | 73 % | 0.46 s (1.30) | 5.0 |
+| The beat | 80 % | 0.36 s (1.61) | 4.4 | 73 % | 0.38 s (1.36) | 4.4 |
+| The key | 80 % | 0.43 s (1.57) | 4.2 | 73 % | 0.46 s (1.30) | 4.9 |
+| A run at the strum (0.12 s) | 83 % | 0.42 s (1.43) | 4.9 | 74 % | 0.43 s (1.25) | 5.7 |
+| **Now** (all three) | **82 %** | **0.34 s (1.51)** | **4.1** | **74 %** | **0.35 s (1.31)** | 4.6 |
+
+The second round (learned, Play Ahead): 0.24 s (1.36), 5.0 wrong / min (before: 0.25 s, 5.0). A note: GuitarSet
+annotates every change exactly on beat 1 (a player's push ahead of the beat is not in it), so the beat may help less
+live than here; a narrower window (to 0.2 beat after) made fewer wrong changes (4.0 / min on all) but was not faster.
 
 ## Next
 

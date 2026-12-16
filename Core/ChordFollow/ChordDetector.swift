@@ -188,6 +188,32 @@ final class ChordDetector: @unchecked Sendable {
     private var silenceHops = 0
     private var hopsSinceOnset = 100
     private var keyTonic = -1
+    /// The key estimated from the chords played so far (`estimateKey`): the major key's tonic, -1 not known yet.
+    private var estimatedTonic = -1
+
+    /// Where the audio heard now is in the bar (Bass Follow's beat clock, set before `process`): 0 not known (no
+    /// beats running), 1 near a strong beat (1 or 3, where chords change), 2 between them. docs/chord-speed-plan.md 1.
+    var beatPlace = 0
+    struct BeatTuning {
+        var on = true
+        /// The window around a strong beat, in beats: from `early` before it (a chord played a little ahead) to
+        /// `late` after it, at least `lateSeconds` (16.12.2026: 0.25 / 0.5 / 0.3 s made more wrong changes).
+        var early: Double = 0.1
+        var late: Double = 0.3
+        var lateSeconds: Double = 0.2
+        /// Model runs a change needs less near a strong beat, and more between them.
+        var bonus = 1
+        var penalty = 1
+    }
+    nonisolated(unsafe) static var beatTuning = BeatTuning()
+    /// Basic Pitch runs this long after a strum (seconds; below 0: off), not only every 0.1 s: the new chord is
+    /// heard without waiting for the next run. docs/chord-speed-plan.md 2.
+    nonisolated(unsafe) static var onsetRunDelay: Double = 0.08
+    /// The key prior follows the key the chords played so far are in (a song without chords of its own, as in
+    /// PedalJam); off: the written key (`songRoot`, C in PedalJam). docs/chord-speed-plan.md 6.
+    nonisolated(unsafe) static var estimatesKey = true
+    /// Chords played before a key is estimated (fewer: no key prior).
+    nonisolated(unsafe) static var keyMinChords = 3
     private var keyMinor = true
     private var history = [Int]()
     private let ensemble = ChordEnsemble()
@@ -328,6 +354,7 @@ final class ChordDetector: @unchecked Sendable {
         silenceHops = 0
         hopsSinceOnset = 100
         keyTonic = -1
+        estimatedTonic = -1
         history.removeAll(keepingCapacity: true)
         for i in 0..<12 { hangChroma[i] = 0; bassPC[i] = 0; hangBass[i] = 0 }
         for i in 0..<24 { solititoProb[i] = 0 }
@@ -372,6 +399,44 @@ final class ChordDetector: @unchecked Sendable {
         for i in 0..<24 { songChords[i] = max(profile[i], 0) / peak }
         hasSongChords = true
         chordsLearned = true
+        if Self.estimatesKey { estimateKey() }
+    }
+
+    /// The major key (its tonic) the learned chords fit best: I, IV, V, ii, iii, vi in it, the tonic and its relative
+    /// minor most; a chord outside costs. It moves only when another key fits clearly better. Allocation-free.
+    private func estimateKey() {
+        var count = 0
+        var total: Float = 0
+        for i in 0..<24 where songChords[i] > 0.05 { count += 1; total += songChords[i] }
+        guard count >= Self.keyMinChords else { estimatedTonic = -1; return }
+        var best = -1
+        var bestScore = -Float.infinity, currentScore = -Float.infinity
+        for t in 0..<12 {
+            var s: Float = 0
+            for i in 0..<24 where songChords[i] > 0 {
+                s += songChords[i] * Self.keyFit(degree: ((i % 12) - t + 12) % 12, minor: i >= 12)
+            }
+            if s > bestScore { bestScore = s; best = t }
+            if t == estimatedTonic { currentScore = s }
+        }
+        if estimatedTonic < 0 || bestScore > currentScore + 0.15 * total { estimatedTonic = best }
+    }
+
+    /// How well a chord (its root's degree above a major key's tonic, major / minor) fits that key.
+    private static func keyFit(degree: Int, minor: Bool) -> Float {
+        if minor {
+            switch degree {
+            case 9: return 1.3          // vi, the relative minor's tonic
+            case 2, 4: return 1         // ii, iii
+            default: return -1
+            }
+        }
+        switch degree {
+        case 0: return 1.3              // I
+        case 5, 7: return 1             // IV, V
+        case 10, 4: return 0.3          // ♭VII, and III (V of vi)
+        default: return -1
+        }
     }
 
     /// The song brings chords of its own (not learned ones).
@@ -380,6 +445,7 @@ final class ChordDetector: @unchecked Sendable {
     /// The learned chords are forgotten (a song's own chords stay). Audio thread.
     func clearLearnedChords() {
         guard chordsLearned else { return }
+        estimatedTonic = -1
         chordsLearned = false
         hasSongChords = false
         for i in 0..<24 { songChords[i] = 0 }
@@ -637,6 +703,7 @@ final class ChordDetector: @unchecked Sendable {
         }
         if rms >= gate, flux > max(gate * 2.5, prevFluxRMS * 0.15 + 0.01) {
             hopsSinceOnset = 0
+            if isBasicPitchActive, Self.onsetRunDelay >= 0 { basicPitch.requestRun(after: Self.onsetRunDelay) }
         } else {
             hopsSinceOnset = min(hopsSinceOnset + hops, 1000)
         }
@@ -806,6 +873,11 @@ final class ChordDetector: @unchecked Sendable {
     }
 
     private func ensureKey() {
+        // A song without chords of its own: the key the chords played so far are in (none yet: no key prior).
+        if Self.estimatesKey, !hasOwnSongChords, fixedShift == nil {
+            keyTonic = estimatedTonic
+            return
+        }
         if keyTonic < 0 {
             // The written key, moved by the key shift learned from the song's chords.
             keyTonic = (((songRoot + songShift) % 12) + 12) % 12
@@ -1018,6 +1090,11 @@ final class ChordDetector: @unchecked Sendable {
         // A chord the song plays a lot may switch a hop sooner; one it never plays waits a hop longer.
         if let w = songWeight(incoming.chord) {
             if w >= 0.25 { needHops = max(1, needHops - 1) } else if w < 0.02 { needHops += 1 }
+        }
+        // Chords change on the strong beats: a change heard near one needs a run less, one between them a run more.
+        if Self.beatTuning.on {
+            if beatPlace == 1 { needHops = max(1, needHops - Self.beatTuning.bonus) }
+            else if beatPlace == 2 { needHops += Self.beatTuning.penalty }
         }
         if candidateCount >= needHops {
             lastLockClear = clear

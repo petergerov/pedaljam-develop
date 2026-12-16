@@ -69,6 +69,13 @@ final class BasicPitchEngine: @unchecked Sendable {
         reset()
     }
 
+    /// Audio thread: a run once `seconds` more audio has come (after a strum: its chord is heard without waiting for
+    /// the next run on the 0.1 s grid), at least 40 ms after the run before.
+    func requestRun(after seconds: Double) {
+        let rate = Double(shared.hostRate.load(ordering: .relaxed))
+        shared.runAt.store(shared.write.load(ordering: .relaxed) + Int(seconds * rate), ordering: .releasing)
+    }
+
     /// Realtime-safe: the worker drops its buffered audio on the next step.
     func reset() { shared.generation.wrappingAdd(1, ordering: .releasing) }
 
@@ -93,6 +100,8 @@ private final class BasicPitchShared: @unchecked Sendable {
     let read = Atomic<Int>(0)
     let hostRate = Atomic<Int>(44_100)
     let generation = Atomic<Int>(0)
+    /// A run is wanted once the audio has come this far (`write` position; `requestRun`), -1 none.
+    let runAt = Atomic<Int>(-1)
     let state = Atomic<Int>(BasicPitchShared.idle)
     let running = Atomic<Bool>(true)
 
@@ -157,6 +166,9 @@ private final class BasicPitchWorker: @unchecked Sendable {
     private var filled = 0
     private var sinceRun = 0
     private var runEvery = BasicPitchWorker.minRunEvery
+    /// The last `runAt` a run was made for, and the least time between runs (22.05 kHz samples).
+    private var handledRunAt = -1
+    private static let minGap = 882
     private var linear = [Float](repeating: 0, count: E.windowSamples)
     private var notes = [Float](repeating: 0, count: E.frames * E.pitches)
 
@@ -267,6 +279,8 @@ private final class BasicPitchWorker: @unchecked Sendable {
         let mask = BasicPitchShared.capacity - 1
         for i in 0..<n { src[i] = shared.ring[(r + i) & mask] }
         shared.read.store(r + n, ordering: .releasing)
+        let chunkStart = r
+        let want = shared.runAt.load(ordering: .acquiring)
         inBuf.frameLength = AVAudioFrameCount(n)
         var fed = false
         var error: NSError?
@@ -277,13 +291,17 @@ private final class BasicPitchWorker: @unchecked Sendable {
             status.pointee = .haveData
             return inBuf
         }
-        for i in 0..<Int(outBuf.frameLength) {
+        let produced = Int(outBuf.frameLength)
+        for i in 0..<produced {
             window[windowWrite] = dst[i]
             windowWrite = (windowWrite + 1) % E.windowSamples
             filled = min(filled + 1, E.windowSamples)
             sinceRun += 1
-            // Runs from 0.25 s of audio on (the rest of the first window is silence), then every `runEvery`.
-            if filled >= Int(0.25 * E.sampleRate) && sinceRun >= runEvery {
+            // Runs from 0.25 s of audio on (the rest of the first window is silence), then every `runEvery`, and
+            // when asked (`requestRun`) once the audio has come that far.
+            let due = want > handledRunAt && chunkStart + (i + 1) * n / produced >= want
+            if filled >= Int(0.25 * E.sampleRate) && (sinceRun >= runEvery || (due && sinceRun >= Self.minGap)) {
+                if due { handledRunAt = want }
                 sinceRun = 0
                 runModel()
             }

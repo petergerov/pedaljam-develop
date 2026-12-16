@@ -30,6 +30,9 @@ final class BassFollow: @unchecked Sendable {
     private var samplesSinceBeat = 0
     private var beatSamples: Double = 0
     private var lastSongBeat = -1
+    /// The last beat's place in its bar (0 = the downbeat) and the bar's beats.
+    private var beatInBar = 0
+    private var barBeats = 4
     /// The song the memory learned (another one: it starts over).
     private var learnedSong = -1
     /// Set from any thread (Bass Follow off, another song): the audio thread forgets the learned chords before it
@@ -213,11 +216,30 @@ final class BassFollow: @unchecked Sendable {
 
     // MARK: Input (audio thread)
 
+    /// Where in the bar the audio the detector hears now is (struck `heardLagSeconds` ago): 1 near a strong beat
+    /// (`ChordDetector.BeatTuning`), 2 between them, 0 not known (no beats running).
+    private func beatPlace() -> Int {
+        let t = ChordDetector.beatTuning
+        guard t.on, beatSamples > 0, Double(samplesSinceBeat) < 2 * beatSamples else { return 0 }
+        let bar = Double(barBeats)
+        let pos = Double(beatInBar) + (Double(samplesSinceBeat) - Self.heardLagSeconds * learnSampleRate) / beatSamples
+        let late = max(t.late, t.lateSeconds * learnSampleRate / beatSamples)
+        // Beat 1, and beat 3 in an even bar of 4 or more.
+        for k in 0..<(barBeats >= 4 && barBeats % 2 == 0 ? 2 : 1) {
+            let s = Double(k) * bar / 2
+            var d = (pos - s).truncatingRemainder(dividingBy: bar)
+            if d < -bar / 2 { d += bar } else if d >= bar / 2 { d -= bar }
+            if d >= -t.early && d <= late { return 1 }
+        }
+        return 2
+    }
+
     /// Guitar audio. Always updates the input meter; when on, a detected chord becomes pending.
     func feedAudio(left: UnsafePointer<Float>, right: UnsafePointer<Float>?, frames: Int) {
         forgetIfAsked()
         samplesSinceBeat += frames
         detector.songRoot = follower.songRoot
+        detector.beatPlace = beatPlace()
         let chord = detector.process(left: left, right: right, frames: frames)
         publishHeard()
         if learnArmed.value != 0 {
@@ -344,6 +366,8 @@ final class BassFollow: @unchecked Sendable {
         }
         samplesSinceBeat = 0
         lastSongBeat += 1
+        barBeats = max(beatsPerBar, 1)
+        beatInBar = ((partBeat % barBeats) + barBeats) % barBeats
         guard isOn, predictionEnabled else { return }
         let sections = useCharts ? (store?.formCount(song: song) ?? 0) : 0
         let beat: Int
