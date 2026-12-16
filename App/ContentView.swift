@@ -173,13 +173,17 @@ private enum MeterLayout {
 private struct LevelMeter: View {
     let label: String
     let state: MeterState
+    /// Without a label (empty): the bar starts at the left.
+    var showsLabel: Bool { !label.isEmpty }
 
     var body: some View {
         HStack(spacing: MeterLayout.spacing) {
-            Text(label)
-                .font(.system(size: 10, weight: .bold, design: .monospaced))
-                .foregroundStyle(JamTheme.dim)
-                .frame(width: MeterLayout.labelWidth, alignment: .leading)
+            if showsLabel {
+                Text(label)
+                    .font(.system(size: 10, weight: .bold, design: .monospaced))
+                    .foregroundStyle(JamTheme.dim)
+                    .frame(width: MeterLayout.labelWidth, alignment: .leading)
+            }
             Canvas { ctx, size in
                 let n = MeterLayout.segments
                 let step = size.width / CGFloat(n)
@@ -210,7 +214,7 @@ private struct LevelMeter: View {
                 .background(state.clip ? MeterLayout.color(0) : Color.clear, in: RoundedRectangle(cornerRadius: 3))
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(label == "IN" ? "Input level" : "Output level")
+        .accessibilityLabel(label == "OUT" ? "Output level" : "Input level")
         .accessibilityValue(state.hold <= MeterState.floor + 0.5 ? "silent"
                             : String(format: "peak %.0f dB%@", state.hold, state.clip ? ", clipping" : ""))
     }
@@ -436,13 +440,13 @@ private struct InputCard: View {
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
-                InputMeter(name: "Track Input", level: model.inputs.inputLevel, connected: model.inputs.inputConnected,
-                           heard: model.inputs.heard == .input)
-                InputMeter(name: "Side Chain", level: model.inputs.sideChainLevel, connected: model.inputs.sideChainConnected,
-                           heard: model.inputs.heard == .sideChain)
+                SourceMeter(name: "Track Input", state: model.trackMeter, connected: model.inputs.inputConnected,
+                            heard: model.inputs.heard == .input, reset: model.resetClips)
+                SourceMeter(name: "Side Chain", state: model.sideChainMeter, connected: model.inputs.sideChainConnected,
+                            heard: model.inputs.heard == .sideChain, reset: model.resetClips)
             } else {
-                InputMeter(name: "In \(model.audioSettings.inputChannel + 1)", level: Float(model.guitarLevel),
-                           connected: model.inputs.inputConnected, heard: model.inputs.heard != nil)
+                SourceMeter(name: "In \(model.audioSettings.inputChannel + 1)", state: model.inMeter,
+                            connected: model.inputs.inputConnected, heard: model.inputs.heard != nil, reset: model.resetClips)
                 HStack {
                     Text("\(model.inputName) · \(model.bufferFrames) samples (\(model.milliseconds(model.bufferFrames)))")
                         .font(.caption).foregroundStyle(JamTheme.dim).lineLimit(1)
@@ -490,8 +494,14 @@ struct AudioSettingsView: View {
             Form {
                 Section("Guitar") {
                     AudioInterfaceRows(model: model, part: .input)
-                    InputMeter(name: "In \(model.audioSettings.inputChannel + 1)", level: Float(model.guitarLevel),
-                               connected: model.inputs.inputConnected, heard: model.inputs.heard != nil)
+                    VStack(spacing: 4) {
+                        LevelMeter(label: "IN", state: model.inMeter)
+                        MeterScale()
+                    }
+                    .padding(.vertical, 2)
+                    .contentShape(Rectangle())
+                    .onTapGesture { model.resetClips() }
+                    LabeledContent("Signal", value: inputStatus)
                 }
                 Section("Output") {
                     AudioInterfaceRows(model: model, part: .output)
@@ -519,8 +529,26 @@ struct AudioSettingsView: View {
         #if os(macOS)
         .frame(minWidth: 440, minHeight: 460)
         #endif
+        // The Settings window (⌘,) may be open without the main window: it keeps the meters moving itself.
+        .task {
+            guard done == nil else { return }
+            while !Task.isCancelled {
+                model.poll()
+                try? await Task.sleep(for: .milliseconds(33))
+            }
+        }
         .preferredColorScheme(.dark)
         .tint(JamTheme.accent)
+    }
+
+    /// The guitar's input in words: which one, and whether it sounds, is quiet or too loud.
+    private var inputStatus: String {
+        let input = "In \(model.audioSettings.inputChannel + 1)"
+        guard model.inputs.inputConnected else { return "\(input): not running" }
+        if model.inMeter.clip { return "\(input): too loud, turn the input gain down" }
+        if model.inMeter.hold <= MeterState.floor + 0.5 { return "\(input): silent" }
+        if model.inMeter.hold < -40 { return "\(input): very quiet, turn the input gain up" }
+        return "\(input): signal"
     }
 
     /// The sizes offered: those the interface allows (iOS: all, the system takes the nearest).
@@ -581,31 +609,38 @@ private struct RoutePicker: UIViewRepresentable {
 }
 #endif
 
-private struct InputMeter: View {
+/// A guitar input in the Guitar card: whether it is the one heard, its name and state, and its meter (as the front
+/// screen's). Tap: the clip light goes out.
+private struct SourceMeter: View {
     let name: String
-    let level: Float
+    let state: MeterState
     let connected: Bool
     let heard: Bool
+    let reset: () -> Void
+
+    private var status: String {
+        guard connected else { return "not connected" }
+        if state.clip { return "too loud" }
+        return state.hold > -50 ? "signal" : "silent"
+    }
+
     var body: some View {
-        HStack(spacing: 8) {
-            Image(systemName: heard ? "checkmark.circle.fill" : "circle")
-                .foregroundStyle(heard ? JamTheme.accent : JamTheme.dim)
-            Text(name).frame(width: 88, alignment: .leading)
-            GeometryReader { g in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(JamTheme.panelHi)
-                    Capsule().fill(heard ? JamTheme.accent : Color.white.opacity(0.4))
-                        .frame(width: g.size.width * CGFloat(min(level * 3, 1)))
-                }
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 6) {
+                Image(systemName: heard ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(heard ? JamTheme.accent : JamTheme.dim)
+                Text(name)
+                Spacer()
+                Text(status).font(.caption).foregroundStyle(state.clip ? MeterLayout.color(0) : JamTheme.dim)
             }
-            .frame(height: 6)
-            Text(connected ? (level > 0.003 ? "signal" : "silent") : "not connected")
-                .font(.caption).foregroundStyle(JamTheme.dim)
-                .frame(width: 92, alignment: .trailing)
+            .font(.callout)
+            LevelMeter(label: "", state: state)
+                .opacity(connected ? (heard ? 1 : 0.55) : 0.3)
         }
-        .font(.callout)
+        .contentShape(Rectangle())
+        .onTapGesture(perform: reset)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(name): \(connected ? (level > 0.003 ? "signal" : "silent") : "not connected")\(heard ? ", heard" : "")")
+        .accessibilityLabel("\(name): \(status)\(heard ? ", heard" : "")")
     }
 }
 

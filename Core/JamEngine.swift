@@ -79,6 +79,8 @@ public enum JamInputSource: Int, CaseIterable, Sendable {
 /// The guitar inputs as the UI shows them: each one's level, whether it is connected, and the one heard.
 public struct JamInputStatus: Sendable {
     public var inputLevel: Float = 0, sideChainLevel: Float = 0
+    /// For the meters: each input's peak since the last look and its RMS now (linear; the plug-in's).
+    public var inputPeak: Float = 0, inputRMS: Float = 0, sideChainPeak: Float = 0, sideChainRMS: Float = 0
     public var inputConnected = false, sideChainConnected = false
     /// The source heard now (nil: none).
     public var heard: JamInputSource?

@@ -89,7 +89,11 @@ final class JamModel {
     /// The front screen's meters: the guitar heard, and PedalJam's output.
     var inMeter = MeterState()
     var outMeter = MeterState()
+    /// The plug-in's Guitar card: its track's input and the Side Chain, each.
+    var trackMeter = MeterState()
+    var sideChainMeter = MeterState()
     @ObservationIgnored private var lastMeterTime = Date()
+    @ObservationIgnored private var lastPollTime = Date.distantPast
     /// When a chord was last heard and the guitar last sounded: the screen holds both a moment, so it doesn't flicker
     /// between strums.
     @ObservationIgnored private var lastHeardTime = Date.distantPast
@@ -198,8 +202,11 @@ final class JamModel {
     }
 
     func poll() {
-        followed = jam.followedChord
         let now = Date()
+        // Two screens polling (the main window and the Settings window): once is enough, the meters' peaks aren't split.
+        guard now.timeIntervalSince(lastPollTime) >= 0.02 else { return }
+        lastPollTime = now
+        followed = jam.followedChord
         if let h = jam.heardChord?.name {
             if h != heard { heard = h }
             lastHeardTime = now
@@ -215,6 +222,10 @@ final class JamModel {
         lastMeterTime = now
         inMeter.update(peak: jam.inputMeter.take(), rms: jam.inputMeter.rms, dt: dt, clipAt: 0.989)    // −0.1 dBFS
         outMeter.update(peak: jam.outputMeter.take(), rms: jam.outputMeter.rms, dt: dt, clipAt: 0.98)  // soft clip
+        if isPlugIn {
+            trackMeter.update(peak: inputs.inputPeak, rms: inputs.inputRMS, dt: dt, clipAt: 0.989)
+            sideChainMeter.update(peak: inputs.sideChainPeak, rms: inputs.sideChainRMS, dt: dt, clipAt: 0.989)
+        }
         beat = jam.beat
         engineSaysPlaying = jam.isPlaying
         learning = jam.isLearning
@@ -224,7 +235,9 @@ final class JamModel {
         clockRunning = !isPlugIn && jam.clockRunning
     }
 
-    func resetClips() { inMeter.resetClip(); outMeter.resetClip() }
+    func resetClips() {
+        inMeter.resetClip(); outMeter.resetClip(); trackMeter.resetClip(); sideChainMeter.resetClip()
+    }
 
     func tap() {
         let now = Date()

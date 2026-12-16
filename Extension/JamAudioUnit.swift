@@ -33,9 +33,13 @@ public final class JamAudioUnit: AUAudioUnit, @unchecked Sendable {
     private let mainLevel = AtomicFloat(0), sideLevel = AtomicFloat(0)
     private let mainConnected = AtomicInt(0), sideConnected = AtomicInt(0)
     private let heardSource = AtomicInt(0)   // 0 none, 1 input, 2 side chain
+    /// The Guitar card's meters: the channel's input and the Side Chain, each on its own.
+    private let mainMeter = PeakMeter(), sideMeter = PeakMeter()
     public var inputStatus: JamInputStatus {
         var st = JamInputStatus()
         st.inputLevel = mainLevel.value; st.sideChainLevel = sideLevel.value
+        st.inputPeak = mainMeter.take(); st.inputRMS = mainMeter.rms
+        st.sideChainPeak = sideMeter.take(); st.sideChainRMS = sideMeter.rms
         st.inputConnected = mainConnected.value != 0; st.sideChainConnected = sideConnected.value != 0
         let h = heardSource.value
         st.heard = h == 1 ? .input : h == 2 ? .sideChain : nil
@@ -195,10 +199,12 @@ public final class JamAudioUnit: AUAudioUnit, @unchecked Sendable {
                 if let side = au.sideIn, side.pull(bus: 1, frames: frames, timestamp: timestamp, block: pull, left: sL, right: sR) {
                     sideOK = true
                     for i in 0..<frames { sidePeak = max(sidePeak, abs(sL[i]), abs(sR[i])) }
+                    au.sideMeter.feed(sL, sR, frames: frames, sampleRate: jam.sampleRateForHold)
                 }
                 if let main = au.mainIn, main.pull(bus: 0, frames: frames, timestamp: timestamp, block: pull, left: gL, right: gR) {
                     mainOK = true
                     for i in 0..<frames { mainPeak = max(mainPeak, abs(gL[i]), abs(gR[i])) }
+                    au.mainMeter.feed(gL, gR, frames: frames, sampleRate: jam.sampleRateForHold)
                 }
             }
             au.sideHold = sidePeak > 0.0001 ? Int(jam.sampleRateForHold * 2) : max(au.sideHold - frames, 0)
