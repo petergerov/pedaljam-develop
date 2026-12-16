@@ -19,11 +19,36 @@ progression and then expects the next chord). A beat clock at the tempo (Play, B
 
 ## The app's audio
 
-Guitar card: **Interface** (macOS: every Core Audio device with inputs; iOS: the session's inputs: built-in, USB,
-headset), **Guitar on** (In 1, In 2 … of that interface), **Output** (macOS: any device with outputs; iOS: the
-system's route picker). A change builds the audio anew; an interface plugged in or out restarts it with the same
+**Audio Settings** (the gear at the top; macOS also ⌘,): **Interface** (macOS: every Core Audio device with inputs;
+iOS: the session's inputs: built-in, USB, headset), **Guitar on** (In 1, In 2 … of that interface) with its meter,
+**Output** (macOS: any device with outputs; iOS: the system's route picker), and the **Buffer size** (System, or 64 …
+1024 samples, those the interface allows; macOS: the devices' buffer for PedalJam alone, other apps keep theirs; iOS:
+the session's preferred I/O duration, the system takes the nearest). The Guitar card keeps the meter, the interface
+and buffer in use, and a link there. A change builds the audio anew; an interface plugged in or out restarts it with the same
 choices (the system's when one is gone). Kept across launches (`JamAudio.Settings`). The device code is PedalBeat's
 (`App/AudioIO.swift`). Without microphone access PedalJam says where to allow it.
+
+## With PedalBeat: the drums from PedalBeat, bass and pads from PedalJam (MIDI Clock)
+
+The app plays to another app's beat: **Tempo From** (under Play) picks a MIDI Clock source, "PedalBeat Clock" or any
+other (a DAW, a drum machine), or Any MIDI Clock. In PedalBeat turn on Settings › MIDI Out › **MIDI Clock Out** (and
+"Clock Also While Stopped", so PedalJam has the tempo before the song starts), and turn PedalBeat's own bass and pads
+off. PedalJam then takes the clock's tempo, starts with its Start (Song Position 0: bar 1), stops with its Stop, and
+keeps its bass on the clock's beat (`MIDIClockFollower`: the ticks' timestamps give the tempo and the position; the
+beat clock heads for the clock's beat at each buffer's end, and jumps there when far off: a sync switched on during a
+song joins it). Play still works on its own (at the clock's tempo). The bass bar is 4/4: songs in 3/4 drift through
+the bar. Kept across launches.
+
+The plug-in follows its host instead (both plug-ins in one host: PedalBeat's Sync Tempo to Host and Start/Stop with
+Host, PedalJam's Follow Host Tempo; start the host at a bar's start: PedalJam counts from its own Play).
+
+`Tools/ClockTest` checks it against simulated clocks (PedalBeat's first tick a tick after Start, MIDI's at Start,
+jitter, a tempo change, joining a running clock, a clock that goes away):
+
+```sh
+swiftc -O -import-objc-header Core/PedalJam-Bridging-Header.h -I Core -D PEDALBEAT_NO_ORT \
+  Core/*.swift Core/*/*.swift Tools/ClockTest/main.swift -o build/clocktest && build/clocktest
+```
 
 ## The plug-in (AUv3)
 
@@ -37,6 +62,14 @@ the project's state. `auval -v aumf pjam PdJm` passes (16.12.2026).
 **Guitar input** (the plug-in's Guitar card, parameter "Guitar Input"): Auto (the Side Chain while it carries audio,
 else the track), Track Input, or Side Chain, with a meter for each and which one is heard. What passes through is
 always the channel's own audio.
+
+**Meters** (the front screen, the app and the plug-in, under the title): IN, the guitar heard (the plug-in: its track or
+the Side Chain, whichever it hears), and OUT, PedalJam's output; −60…0 dBFS in 1 dB segments (green to −12, amber to
+−3, red) with a scale under them. As a hardware meter: the bar is the RMS (300 ms), the dim segments behind it the
+peak (rising at once, falling 11 dB a second), one bright segment and the number the highest peak (held 2 s, then the
+peak of now: it steps, it doesn't count down). The number turns red when the signal clips (the input at −0.1 dBFS,
+the output in its soft clip; 5 s, or tap the meters). The audio thread hands over the highest peak since the screen
+last looked and a running mean square (`PeakMeter`), so no short peak is missed.
 
 **Screen**: the chord followed, what to do next ("Press Play", "Play a chord", "No Side Chain connected…"), Play and
 the tempo (the host's when it follows the host), the guitar, the bass and the pads, a "?" on every card. The speaker
@@ -61,6 +94,7 @@ On a Mac: the app in `~/Applications` (or `/Applications`), opened once; if a ho
 | `Resources/BasicPitch` | `Extension/Resources/BasicPitch` (Apache 2.0, LICENSE) | |
 | `Resources/BassKits` | built by PedalBeat's `Tools/KitBuilder`, gitignored (copy them in) | |
 | `Tools/JamDemo` | new: guitar recordings through PedalJam to WAV, and how often it follows the played chord | |
+| `Core/MIDIClockFollower.swift`, `App/MIDIClockInput.swift`, `Tools/ClockTest` | new: MIDI Clock in (the app) | |
 
 The copies drift from PedalBeat. If PedalJam stays, the shared code (ChordFollow, Bass, Pad, KitFormat) belongs in
 one Swift package both projects use.
@@ -83,15 +117,58 @@ Signed for this Mac (Developer ID): see `build/PedalJam.app` after
 swiftc -O -import-objc-header Core/PedalJam-Bridging-Header.h -I Core -D PEDALBEAT_NO_ORT \
   Core/*.swift Core/*/*.swift Tools/JamDemo/main.swift -o build/jamdemo
 ./build/jamdemo build/jam-demo ../pedalbeat-data/datasets/guitarset/audio_mono-mic/00_BN1-129-Eb_comp_mic.wav
-# JAM_PAD=celli JAM_STYLE=walking for other sounds
+# JAM_PAD=celli JAM_STYLE=walking for other sounds; JAM_WAV=0 only measures
+# JAM_REPEAT=2 JAM_MEASURE_FROM=2: each take twice, measured in the second round (learning)
+# JAM_PADCHANGE=smooth, JAM_MEMCOMMIT=0 (Play Ahead off), JAM_MEMHITS=, JAM_INSTANTALL=0, JAM_HOP=, JAM_FASTCONF=,
+# JAM_CONFIRM_ONSET=, JAM_CONFIRM_SUSTAIN=, JAM_NOVELTY=, JAM_SUSTAIN_MARGIN=, JAM_FCONFIRM= (detection knobs)
 ```
 
 16.12.2026, three GuitarSet comping takes (bossa nova, singer-songwriter, jazz): the chord followed matches the
 played one (root and major / minor) 72 %, 39 %, 39 % of the time, 47 % together (jazz chords and fast changes;
 PedalBeat's own measurements: docs/bass-follow.md).
 
+## Speed (16.12.2026)
+
+A slow song (Imagine) felt late: a chord played without a clear strum (picked, arpeggiated) waited for the next beat
+(up to 0.8 s at 75 BPM), and the pads hid every change (a heard chord taken after 0.35–0.6 s, the voices moving one
+by one over 1.4–3.2 s, the third 1.1 s after the rest). What changed:
+
+- **Every chord at once** (`ChordFollower.instantTakesAll` on; PedalBeat keeps it off, a melody played with the
+  chords made more wrong changes there).
+- **Pads: Changes Quick / Smooth** (parameter "Pads Change", Quick by default): Quick takes the bass's chord at once,
+  with its third, all voices in a 0.3 s crossfade; Smooth is the hidden change as before.
+- **Play Ahead** (parameter "Play Ahead", on by default; the Guitar card): `ChordMemory` learns the chords as they are
+  played; once a passage comes again and four guesses in a row came true, the bass and pads change on the learned
+  beat by themselves ("AHEAD" under the chord), not after hearing the chord. A wrong guess ends the run.
+
+The buffer size does not matter here: Basic Pitch hears a 2 s window every 0.1 s and reports ~70 ms before its end;
+128 instead of 512 frames would save 8 ms of 0.4–0.7 s. It does make the guitar through PedalJam and the bass come
+sooner: the app's Audio Settings choose it (a plug-in can't: its host does, Logic: Settings › Audio › I/O Buffer Size).
+
+Measured with `Tools/JamDemo` on GuitarSet's 48 comping takes under 100 BPM (real guitar; each change of the
+annotation to the bass / the pads taking that chord, median and 90th percentile, and changes to a chord not played).
+The learned part: every take played twice in a row (`JAM_REPEAT=2 JAM_MEASURE_FROM=2`: the second round; the same
+recording twice, so kinder than a real second verse).
+
+| First round | Bass | Pads | Wrong / min |
+|---|---:|---:|---:|
+| Before | 0.68 s (p90 1.84) | 1.12 s | 3.9 |
+| Every chord at once | 0.44 s (1.57) | 0.86 s | 4.2 |
+| **Now** (+ Quick pads, Play Ahead) | **0.43 s (1.57)** | **0.43 s** | 4.4 |
+
+| Second round (learned) | Bass | Pads | Wrong / min |
+|---|---:|---:|---:|
+| Before | 0.40 s (1.41) | 0.84 s | 3.8 |
+| Every chord at once, Quick pads | 0.38 s (1.34) | 0.38 s | 3.8 |
+| **Now** (+ Play Ahead, 4 hits) | **0.25 s (1.27)** | **0.25 s** | 5.0 |
+| Play Ahead after 2 / 3 hits | 0.22 / 0.23 s | | 6.0 / 5.4 |
+
+Tried and left out: Basic Pitch every 0.05 s (no faster in the median, 6.3 wrong / min), one confirmation less in
+the detector (the same, 6.0 / min). Pads "take" is where their crossfade starts.
+
 ## Next
 
 - Kit downloads from pedalbeat-resources (the catalog PedalBeat uses), instead of bundling the string kits.
-- A pedal (MIDI): start, stop, freeze the chord.
+- A pedal (MIDI): start, stop, freeze the chord (the MIDI in is there: `MIDIClockInput`).
+- A latency offset for the MIDI Clock (PedalJam's output is a buffer or two behind its input's time), set by ear.
 - The pads following the form; MIDI out of the bass and the voicing.

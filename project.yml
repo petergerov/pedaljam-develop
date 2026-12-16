@@ -66,6 +66,7 @@ targetTemplates:
       - path: App/JamModel.swift
       - path: App/JamAudio.swift
       - path: App/AudioIO.swift
+      - path: App/MIDIClockInput.swift
     settings:
       base:
         PRODUCT_NAME: PedalJamAU
@@ -73,6 +74,31 @@ targetTemplates:
         INFOPLIST_FILE: Extension/Support/Info.plist
         SKIP_INSTALL: YES
     postBuildScripts: *resources
+
+# Shared schemes (as PedalBeat): without them Xcode offers no iPad / iPhone to run on.
+schemes:
+  PedalJam-macOS:
+    build:
+      targets:
+        PedalJam-macOS: all
+        PedalJamAU-macOS: [build]
+    run:
+      config: Debug
+    profile:
+      config: Release
+    archive:
+      config: Release
+  PedalJam-iOS:
+    build:
+      targets:
+        PedalJam-iOS: all
+        PedalJamAU-iOS: [build]
+    run:
+      config: Release
+    profile:
+      config: Release
+    archive:
+      config: Release
 
 targets:
   PedalJamAU-macOS:

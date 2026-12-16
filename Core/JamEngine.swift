@@ -39,7 +39,27 @@ public enum JamParam: UInt64, CaseIterable, Sendable {
          /// The plug-in's guitar (`JamInputSource`): Auto, the channel's input, or the Side Chain.
          inputSource,
          /// The guitar's level when it passes through (0…1.5), the mini mixer's Guitar.
-         guitarLevel
+         guitarLevel,
+         /// How the pads change (`PadChange`): Quick (with the bass) or Smooth (hidden, slowly).
+         padChange,
+         /// Play Ahead: once a passage comes again (a verse, the chorus) and its chords came as learned, the bass and
+         /// pads change on the learned beat by themselves, not after hearing the chord.
+         playAhead
+}
+
+/// How the pads move to a new chord.
+public enum PadChange: Int, CaseIterable, Sendable {
+    /// With the bass, in a short crossfade.
+    case quick = 0
+    /// Hidden: a heard chord taken after it held, the voices moving one by one, slowly.
+    case smooth
+
+    public var name: String {
+        switch self {
+        case .quick: "Quick"
+        case .smooth: "Smooth"
+        }
+    }
 }
 
 /// Where the plug-in hears the guitar.
@@ -95,18 +115,41 @@ public final class JamEngine: @unchecked Sendable {
     public let playing = AtomicInt(0)
     public let inputSource = AtomicInt(JamInputSource.auto.rawValue)
     public let guitarLevel = AtomicFloat(1)
+    public let padChange = AtomicInt(PadChange.quick.rawValue)
+    public var playAhead: AtomicInt { bassFollow.playsAhead }
+    /// The app follows a MIDI Clock (`clockIn`): its tempo, its Start and Stop, its beat. Not a plug-in parameter
+    /// (a plug-in follows its host).
+    public let midiClockSync = AtomicInt(0)
+    /// The MIDI Clock's messages (CoreMIDI's receive thread → render).
+    public let clockIn = MIDIClockQueue()
 
     // Status (audio thread → UI).
+    /// The meters on the front screen: the guitar heard (the plug-in: its track or the Side Chain) and the output.
+    public let inputMeter = PeakMeter()
+    public let outputMeter = PeakMeter()
     private let beatPub = AtomicInt(0)
     private let levelPub = AtomicFloat(0)
     private let hostTempoPub = AtomicFloat(0)
     private let playingPub = AtomicInt(0)
+    private let clockTempoPub = AtomicFloat(0)
+    private let clockRunningPub = AtomicInt(0)
     /// The host's tempo last seen (nil: none).
     public var hostTempoSeen: Double? { hostTempoPub.value > 0 ? Double(hostTempoPub.value) : nil }
+    /// The MIDI Clock's tempo while it is followed and ticking (nil: none).
+    public var clockTempoSeen: Double? { clockTempoPub.value > 0 ? Double(clockTempoPub.value) : nil }
+    /// The MIDI Clock followed runs (its Start came, no Stop since).
+    public var clockRunning: Bool { clockRunningPub.value != 0 }
 
     private var sampleRate: Double = 48000
     private var beatPos: Double = 0
     private var wasPlaying = false
+    private var clock = MIDIClockFollower()
+    /// Host time units → seconds.
+    private let secondsPerHostTick: Double = {
+        var tb = mach_timebase_info_data_t()
+        mach_timebase_info(&tb)
+        return Double(tb.numer) / Double(tb.denom) / 1e9
+    }()
     /// The written note sounding now and the beat it ends on (Instant: moved when the chord changes between beats).
     private var soundingWritten: UInt8 = 0
     private var soundingEnd: Double = -1
@@ -120,6 +163,7 @@ public final class JamEngine: @unchecked Sendable {
         bassFollow = BassFollow(offlineModels: offline)
         bassFollow.setSongRoot(0)
         bassFollow.setOn(true)
+        bassFollow.playsAhead.value = 1
         bass.setSampleRate(sampleRate)
         pad.setSampleRate(sampleRate)
     }
@@ -151,6 +195,8 @@ public final class JamEngine: @unchecked Sendable {
         case .playing: playing.value = v >= 0.5 ? 1 : 0
         case .inputSource: inputSource.value = min(max(Int(v.rounded()), 0), JamInputSource.allCases.count - 1)
         case .guitarLevel: guitarLevel.value = min(max(v, 0), 1.5)
+        case .padChange: padChange.value = min(max(Int(v.rounded()), 0), PadChange.allCases.count - 1)
+        case .playAhead: playAhead.value = v >= 0.5 ? 1 : 0
         }
     }
 
@@ -169,6 +215,8 @@ public final class JamEngine: @unchecked Sendable {
         case .playing: Float(playing.value)
         case .inputSource: Float(inputSource.value)
         case .guitarLevel: guitarLevel.value
+        case .padChange: Float(padChange.value)
+        case .playAhead: Float(playAhead.value)
         }
     }
 
@@ -181,22 +229,29 @@ public final class JamEngine: @unchecked Sendable {
     public var outputLevel: Float { levelPub.value }
     /// Beats since Play (the UI's beat light).
     public var beat: Int { beatPub.value }
+    /// The beat clock's position (audio thread, and tools rendering on their own thread).
+    var beatPosition: Double { beatPos }
     /// The engine is playing (Play here or the host's transport).
     public var isPlaying: Bool { playingPub.value != 0 }
     /// Bass Follow learned the progression and expects the next chord.
     public var isLearning: Bool { bassFollow.isLearning }
+    /// Play Ahead is changing the chords by itself now (the passage came as learned).
+    public var isPlayingAhead: Bool { bassFollow.isPredictionSure }
 
     // MARK: Render (audio thread)
 
     /// Hears `input` (the guitar), adds the bass and pads (and the guitar when passed through) into `left` / `right`,
-    /// which may be the input's own buffers. `hostTempo` / `hostPlaying` from a host, else nil.
+    /// which may be the input's own buffers. `hostTempo` / `hostPlaying` from a host, else nil. `hostTime`: when the
+    /// buffer's first frame was taken (the MIDI Clock's beat is placed against it; nil: now).
     /// - Parameters:
     ///   - thruL, thruR: what passes through when it isn't the input heard (a plug-in hearing the Side Chain passes
     ///     its own channel); nil: the input.
     public func render(frames: Int, inputL: UnsafePointer<Float>?, inputR: UnsafePointer<Float>?,
                        thruL: UnsafePointer<Float>? = nil, thruR: UnsafePointer<Float>? = nil,
                        left: UnsafeMutablePointer<Float>, right: UnsafeMutablePointer<Float>,
-                       hostTempo: Double?, hostPlaying: Bool?) {
+                       hostTempo: Double?, hostPlaying: Bool?, hostTime: UInt64? = nil) {
+        // The guitar heard, metered before anything is written (the output may be the input's own buffers).
+        inputMeter.feed(inputL, inputR, frames: frames, sampleRate: sampleRate)
         if let inputL { bassFollow.feedAudio(left: inputL, right: inputR, frames: frames) }
         // Kits handed over by `JamKits`.
         let bb = bassKitSlot.published.load(ordering: .acquiring)
@@ -204,12 +259,52 @@ public final class JamEngine: @unchecked Sendable {
         let pb = padKitSlot.published.load(ordering: .acquiring)
         if pb != pad.sampleKitBits { pad.setSampleKit(bits: pb); padKitSlot.inUse.store(pb, ordering: .releasing) }
         pad.setSound(PadSound(rawValue: padSound.value) ?? .shimmer)
+        pad.setQuick(padChange.value == PadChange.quick.rawValue)
 
         var bpm = Double(tempo.value)
         if hostSync.value == 1, let t = hostTempo, t > 0 { bpm = t; hostTempoPub.value = Float(t) }
-        // Play here, or the host's transport when it follows the host (AUM, Loopy Pro, Logic).
-        let isPlaying = playing.value == 1 || (hostSync.value == 1 && hostPlaying == true)
-        if isPlaying && !wasPlaying { beatPos = 0; soundingEnd = -1; beatPub.value = 0 }
+
+        // The MIDI Clock (always taken from the queue, so nothing old waits there when it is switched on).
+        let now = Double(hostTime ?? mach_absolute_time()) * secondsPerHostTick
+        while let m = clockIn.pop() {
+            clock.handle(status: m.status, data1: m.data1, data2: m.data2, time: Double(m.hostTime) * secondsPerHostTick)
+        }
+        var clockBeat: Double?, clockBeatEnd: Double?
+        var clockPlays = false
+        if midiClockSync.value == 1, clock.isAlive(at: now) {
+            if let t = clock.bpm { bpm = t }
+            clockTempoPub.value = clock.bpm.map(Float.init) ?? 0
+            if clock.running, let b = clock.beat(at: now) {
+                // A Start timed later than this buffer begins on its own buffer.
+                let bufferBeats = Double(frames) * bpm / 60 / sampleRate
+                if b >= -bufferBeats {
+                    clockPlays = true; clockBeat = b
+                    clockBeatEnd = clock.beat(at: now + Double(frames) / sampleRate)
+                }
+            }
+        } else {
+            clockTempoPub.value = 0
+        }
+        clockRunningPub.value = clockPlays ? 1 : 0
+
+        // Play here, the host's transport when it follows the host (AUM, Loopy Pro, Logic), or the MIDI Clock.
+        let isPlaying = playing.value == 1 || (hostSync.value == 1 && hostPlaying == true) || clockPlays
+        let bps = bpm / 60 / sampleRate     // beats per sample
+        var step = bps                      // the beat clock's step (nudged towards the MIDI Clock)
+        if isPlaying && !wasPlaying {
+            beatPos = 0; soundingEnd = -1; beatPub.value = 0
+            // With the clock: its beat (a Start within this buffer begins at its frame; a little late, on beat 1
+            // anyway, caught up below; well into a song, joined there).
+            if let b = clockBeat { beatPos = b >= 0.25 ? b : min(b, 0) }
+        } else if isPlaying, let b = clockBeat {
+            // Locked to the clock: the beat clock heads for the clock's beat at this buffer's end (a little faster or
+            // slower than the tempo, by at most a fifth); far off (a new Song Position, a Start while playing), it
+            // jumps there.
+            if abs(b - beatPos) > 0.25 { beatPos = b }
+            if let e = clockBeatEnd {
+                step = min(max((e - beatPos) / Double(frames), bps * 0.8), bps * 1.25)
+            }
+        }
         if !isPlaying && wasPlaying { bass.allNotesOff() }
         wasPlaying = isPlaying
         playingPub.value = isPlaying ? 1 : 0
@@ -222,7 +317,6 @@ public final class JamEngine: @unchecked Sendable {
             left[i] = l * thru; right[i] = r * thru
         }
 
-        let bps = bpm / 60 / sampleRate     // beats per sample
         let style = styles[min(max(bassStyle.value, 0), styles.count - 1)]
         let bassGain: Float = bassOn.value == 1 ? bassVolume.value : 0
         let chunk = 64
@@ -230,11 +324,11 @@ public final class JamEngine: @unchecked Sendable {
         while done < frames {
             let n = min(chunk, frames - done)
             if isPlaying {
-                let end = beatPos + Double(n) * bps
+                let end = beatPos + Double(n) * step
                 // Instant: a chord taken between beats moves the note still sounding to it now.
                 if bassFollow.takeChangeBetweenBeats(), soundingEnd > beatPos, bassOn.value == 1 {
                     startBass(soundingWritten, velocity: soundingVelocity, delay: done,
-                              length: Int((soundingEnd - beatPos) / bps))
+                              length: Int((soundingEnd - beatPos) / step))
                 }
                 var b = Int(floor(beatPos))
                 while Double(b) < end {
@@ -242,7 +336,7 @@ public final class JamEngine: @unchecked Sendable {
                     if Double(b) >= beatPos { beatTick(b) }
                     for e in style where Int(e.beat) == ((b % 4) + 4) % 4 {
                         let t = Double(b) + (e.beat - floor(e.beat))
-                        if t >= beatPos && t < end { playNote(e, at: t, delay: done + Int((t - beatPos) / bps), bps: bps) }
+                        if t >= beatPos && t < end { playNote(e, at: t, delay: done + Int((t - beatPos) / step), bps: step) }
                     }
                     b += 1
                 }
@@ -257,12 +351,15 @@ public final class JamEngine: @unchecked Sendable {
             done += n
         }
         let vol = volume.value
-        var peak: Float = 0
+        var peak: Float = 0, sum: Float = 0
         for i in 0..<frames {
-            left[i] = Self.softClip(left[i] * vol); right[i] = Self.softClip(right[i] * vol)
-            peak = max(peak, abs(left[i]), abs(right[i]))
+            let l = Self.softClip(left[i] * vol), r = Self.softClip(right[i] * vol)
+            left[i] = l; right[i] = r
+            peak = max(peak, abs(l), abs(r))
+            sum += l * l + r * r
         }
         levelPub.value = max(peak, levelPub.value * 0.85)
+        outputMeter.feed(peak: peak, meanSquare: frames > 0 ? sum / Float(2 * frames) : 0, frames: frames, sampleRate: sampleRate)
     }
 
     /// The beat clock: Bass Follow learns and predicts on beats, and takes a pending chord on them.

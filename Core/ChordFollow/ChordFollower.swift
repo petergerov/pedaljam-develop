@@ -109,8 +109,11 @@ final class ChordFollower: @unchecked Sendable {
     /// Instant: the pending chord came clearly (a clear strum, the chart's chord, MIDI): it is taken at once; any other
     /// waits for the next beat, where a slip of the detector has often been corrected already.
     private var pendingClear = true
-    /// Tools: Instant takes every chord at once, clear or not.
-    nonisolated(unsafe) static var instantTakesAll = false
+    /// Instant takes every chord at once, clear or not. PedalJam (16.12.2026, README "Speed"): on. Slow songs
+    /// waited up to a beat for a chord played without a clear strum (picked, arpeggiated): on 48 slow GuitarSet comping
+    /// takes the bass followed in 0.44 s instead of 0.68 s (median), with 4.2 instead of 3.9 wrong changes a minute.
+    /// (PedalBeat: off; a melody played with the chords made more wrong changes there.)
+    nonisolated(unsafe) static var instantTakesAll = true
     /// UI / tests: last applied chord name code (root + (minor?12:0)), or -1.
     private let published = Atomic<Int>(-1)
 

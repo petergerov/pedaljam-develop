@@ -17,6 +17,28 @@ let env = ProcessInfo.processInfo.environment
 let padSound = PadSound.allCases.first { $0.name.lowercased().replacingOccurrences(of: " ", with: "") == (env["JAM_PAD"] ?? "shimmer") } ?? .shimmer
 let style = BassStyle.allCases.first { $0.name.lowercased().replacingOccurrences(of: " ", with: "") == (env["JAM_STYLE"] ?? "rootandfifth") } ?? .rootFifth
 let writeWAV = env["JAM_WAV"] != "0"
+// Knobs for measuring (unset: the app's values).
+if let v = env["JAM_INSTANTALL"] { ChordFollower.instantTakesAll = v == "1" }
+if let v = env["JAM_HOP"].flatMap(Int.init) { BasicPitchEngine.minRunEvery = v }
+if let v = env["JAM_FASTCONF"].flatMap(Float.init) { ChordDetector.basicPitchTuning.fastConfidence = v }
+if let v = env["JAM_CONFIRM_ONSET"].flatMap(Int.init) { ChordDetector.basicPitchTuning.confirmOnset = v }
+if let v = env["JAM_CONFIRM_SUSTAIN"].flatMap(Int.init) { ChordDetector.basicPitchTuning.confirmSustain = v }
+if let v = env["JAM_NOVELTY"].flatMap(Float.init) { ChordDetector.basicPitchTuning.novelty = v }
+if let v = env["JAM_SUSTAIN_MARGIN"].flatMap(Float.init) { ChordDetector.basicPitchTuning.sustainMargin = v }
+if let v = env["JAM_FCONFIRM"].flatMap(Int.init) { BassFollow.frameConfirm = v }
+if let v = env["JAM_MEMHITS"].flatMap(Int.init) { BassFollow.memoryCommitHits = v }
+if let v = env["JAM_MEMMATCHED"].flatMap(Int.init) { BassFollow.memoryCommitMatched = v }
+/// The take played this many times in a row (GuitarSet's takes are one round of the form and start on beat 1: a
+/// song whose verse comes again), and the round the latency is measured from (1: all).
+let repeats = max(env["JAM_REPEAT"].flatMap(Int.init) ?? 1, 1)
+let measureFrom = max(env["JAM_MEASURE_FROM"].flatMap(Int.init) ?? 1, 1)
+
+/// The median and the 90th percentile.
+func percentiles(_ xs: [Double]) -> (Double, Double) {
+    guard !xs.isEmpty else { return (.nan, .nan) }
+    let s = xs.sorted()
+    return (s[s.count / 2], s[min(s.count - 1, Int(Double(s.count) * 0.9))])
+}
 
 /// GuitarSet's performed chords: (start, end, root, minor) from a .jams file's "chord" annotation.
 func annotatedChords(_ jams: URL) -> [(Double, Double, Int, Bool)] {
@@ -38,6 +60,7 @@ func annotatedChords(_ jams: URL) -> [(Double, Double, Int, Bool)] {
 }
 
 var totalMatch = 0, totalFrames = 0
+var allBass: [Double] = [], allPad: [Double] = [], allChanges = 0, allMissed = 0, allWrong = 0, allSeconds = 0.0
 for path in args.dropFirst(2) {
     let url = URL(fileURLWithPath: path)
     let name = url.deletingPathExtension().lastPathComponent
@@ -45,11 +68,17 @@ for path in args.dropFirst(2) {
     let bpm = parts.count >= 2 ? Double(parts[1]) ?? 96 : 96
     let file = try AVAudioFile(forReading: url)
     let fmt = file.processingFormat
-    let n = Int(file.length)
-    let buf = AVAudioPCMBuffer(pcmFormat: fmt, frameCapacity: AVAudioFrameCount(n))!
+    let once = Int(file.length)
+    let buf = AVAudioPCMBuffer(pcmFormat: fmt, frameCapacity: AVAudioFrameCount(once))!
     try file.read(into: buf)
     let sr = fmt.sampleRate
-    let inL = buf.floatChannelData![0], inR = fmt.channelCount > 1 ? buf.floatChannelData![1] : inL
+    let n = once * repeats
+    let inL = UnsafeMutablePointer<Float>.allocate(capacity: n), inR = UnsafeMutablePointer<Float>.allocate(capacity: n)
+    defer { inL.deallocate(); inR.deallocate() }
+    for r in 0..<repeats {
+        (inL + r * once).update(from: buf.floatChannelData![0], count: once)
+        (inR + r * once).update(from: buf.floatChannelData![fmt.channelCount > 1 ? 1 : 0], count: once)
+    }
 
     let engine = JamEngine(offline: true)
     engine.prepare(sampleRate: sr)
@@ -61,15 +90,27 @@ for path in args.dropFirst(2) {
     engine.set(.tempo, Float(bpm))
     engine.set(.bassStyle, Float(style.rawValue))
     engine.set(.padSound, Float(padSound.rawValue))
+    if env["JAM_PADCHANGE"] == "smooth" { engine.set(.padChange, Float(PadChange.smooth.rawValue)) }
+    if let v = env["JAM_MEMCOMMIT"] { engine.set(.playAhead, v == "1" ? 1 : 0) }
     engine.set(.playing, 1)
 
-    let truth = annotatedChords(url.deletingLastPathComponent().deletingLastPathComponent()
+    let round = annotatedChords(url.deletingLastPathComponent().deletingLastPathComponent()
         .appendingPathComponent("annotation").appendingPathComponent(name.replacingOccurrences(of: "_mic", with: "") + ".jams"))
+    let length = Double(once) / sr
+    let truth = (0..<repeats).flatMap { r in round.map { ($0.0 + Double(r) * length, $0.1 + Double(r) * length, $0.2, $0.3) } }
+    let measureAfter = max(4, Double(measureFrom - 1) * length)
     let frames = 512
     var outL = [Float](repeating: 0, count: n), outR = outL
     var changes: [String] = []
     var last = ""
     var match = 0, counted = 0
+    // Latency: from each played change (the annotation) to the bass following it / the pads taking it.
+    var changeTimes: [(t: Double, end: Double, root: Int, minor: Bool)] = []
+    for (i, c) in truth.enumerated() where i > 0 && (truth[i - 1].2 != c.2 || truth[i - 1].3 != c.3) && c.0 > measureAfter {
+        changeTimes.append((c.0, c.1, c.2, c.3))
+    }
+    var bassAt = [Double?](repeating: nil, count: changeTimes.count), padAt = bassAt
+    var wrong = 0
     var f = 0
     while f < n {
         let k = min(frames, n - f)
@@ -79,7 +120,18 @@ for path in args.dropFirst(2) {
         } }
         let t = Double(f) / sr
         let followed = engine.followedChord
-        if followed != last { changes.append(String(format: "%.1f %@", t, followed)); last = followed }
+        if followed != last {
+            changes.append(String(format: "%.1f %@", t, followed))
+            // A change to a chord not played now (nor within 0.3 s): wrong.
+            if t > measureAfter, let live = LiveChord(name: followed),
+               !truth.contains(where: { $0.0 - 0.3 <= t && t < $0.1 && $0.2 == live.root && $0.3 == live.minor }) { wrong += 1 }
+            last = followed
+        }
+        let liveNow = LiveChord(name: followed), padNow = engine.pad.takenHarmony
+        for (i, c) in changeTimes.enumerated() where t >= c.t - 0.05 && t < c.end {
+            if bassAt[i] == nil, let l = liveNow, l.root == c.root, l.minor == c.minor { bassAt[i] = max(t - c.t, 0) }
+            if padAt[i] == nil, let p = padNow, p.root == c.root, (p.quality == .minor) == c.minor { padAt[i] = max(t - c.t, 0) }
+        }
         // Accuracy: after the first 4 s, the chord followed against the one played (root and major / minor).
         if t > 4, let c = truth.first(where: { $0.0 <= t && t < $0.1 }), let live = LiveChord(name: followed) {
             counted += 1
@@ -88,6 +140,9 @@ for path in args.dropFirst(2) {
         f += k
     }
     totalMatch += match; totalFrames += counted
+    let bl = bassAt.compactMap { $0 }, pl = padAt.compactMap { $0 }
+    allBass += bl; allPad += pl; allChanges += changeTimes.count; allMissed += changeTimes.count - bl.count
+    allWrong += wrong; allSeconds += max(Double(n) / sr - measureAfter, 0)
     let acc = counted > 0 ? Double(match) / Double(counted) : 0
     print(String(format: "%@: %.0f BPM, follows the played chord %.0f %% of the time, %d changes", name, bpm, acc * 100, changes.count))
     if writeWAV {
@@ -104,4 +159,10 @@ for path in args.dropFirst(2) {
         print("  " + changes.prefix(14).joined(separator: " · "))
     }
 }
-if totalFrames > 0 { print(String(format: "ALL: follows the played chord %.0f %% of the time", Double(totalMatch) / Double(totalFrames) * 100)) }
+if totalFrames > 0 {
+    print(String(format: "ALL: follows the played chord %.1f %% of the time", Double(totalMatch) / Double(totalFrames) * 100))
+    let b = percentiles(allBass), p = percentiles(allPad)
+    print(String(format: "ALL: %d changes, bass follows %.0f %% (median %.2f s, p90 %.2f s), pads take %.0f %% (median %.2f s, p90 %.2f s), wrong changes %.1f / min",
+                 allChanges, Double(allBass.count) / Double(max(allChanges, 1)) * 100, b.0, b.1,
+                 Double(allPad.count) / Double(max(allChanges, 1)) * 100, p.0, p.1, Double(allWrong) / max(allSeconds / 60, 1e-9)))
+}

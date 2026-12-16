@@ -91,6 +91,35 @@ enum AudioIO {
                                     &id, UInt32(MemoryLayout<AudioDeviceID>.size))
     }
 
+    /// A device's I/O buffer (frames per cycle) for this app, and the sizes it allows.
+    static func bufferFrames(uid: String) -> Int? {
+        guard let id = deviceID(uid: uid) else { return nil }
+        var addr = address(kAudioDevicePropertyBufferFrameSize)
+        var frames = UInt32(0)
+        var size = UInt32(MemoryLayout<UInt32>.size)
+        guard AudioObjectGetPropertyData(id, &addr, 0, nil, &size, &frames) == noErr else { return nil }
+        return Int(frames)
+    }
+
+    static func bufferFrameRange(uid: String) -> ClosedRange<Int>? {
+        guard let id = deviceID(uid: uid) else { return nil }
+        var addr = address(kAudioDevicePropertyBufferFrameSizeRange)
+        var range = AudioValueRange()
+        var size = UInt32(MemoryLayout<AudioValueRange>.size)
+        guard AudioObjectGetPropertyData(id, &addr, 0, nil, &size, &range) == noErr else { return nil }
+        return Int(range.mMinimum)...Int(range.mMaximum)
+    }
+
+    /// Asks a device for `frames` per I/O cycle (this app's own: other apps keep theirs), within what it allows.
+    @discardableResult
+    static func setBufferFrames(_ frames: Int, uid: String) -> OSStatus {
+        guard let id = deviceID(uid: uid) else { return kAudioHardwareBadDeviceError }
+        let r = bufferFrameRange(uid: uid) ?? frames...frames
+        var value = UInt32(min(max(frames, r.lowerBound), r.upperBound))
+        var addr = address(kAudioDevicePropertyBufferFrameSize)
+        return AudioObjectSetPropertyData(id, &addr, 0, nil, UInt32(MemoryLayout<UInt32>.size), &value)
+    }
+
     private static func channels(_ id: AudioDeviceID, input: Bool) -> Int {
         var addr = address(kAudioDevicePropertyStreamConfiguration,
                            input ? kAudioDevicePropertyScopeInput : kAudioDevicePropertyScopeOutput)

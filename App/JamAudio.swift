@@ -11,6 +11,11 @@ final class JamAudio: @unchecked Sendable {
         var outputDevice: String?
         /// The input channel the guitar is on (0 = In 1).
         var inputChannel = 0
+        /// Frames per audio cycle (the buffer size); nil: the system's.
+        var bufferFrames: Int?
+
+        /// The buffer sizes offered.
+        static let bufferChoices = [64, 128, 256, 512, 1024]
 
         private static let key = "pedaljam.audio.v1"
         static func load() -> Settings {
@@ -50,7 +55,8 @@ final class JamAudio: @unchecked Sendable {
         let session = AVAudioSession.sharedInstance()
         try session.setCategory(.playAndRecord, mode: .measurement,
                                 options: [.defaultToSpeaker, .allowBluetoothA2DP, .mixWithOthers])
-        try session.setPreferredIOBufferDuration(0.005)
+        let frames = settings.bufferFrames.map(Double.init) ?? 0.005 * max(session.sampleRate, 44100)
+        try session.setPreferredIOBufferDuration(frames / max(session.sampleRate, 44100))
         try session.setActive(true)
         let port = settings.inputDevice.flatMap { uid in session.availableInputs?.first { $0.uid == uid } }
         try? session.setPreferredInput(port)
@@ -58,6 +64,9 @@ final class JamAudio: @unchecked Sendable {
         #else
         if let uid = settings.outputDevice, let au = av.outputNode.audioUnit { AudioIO.setDevice(uid: uid, on: au) }
         if let uid = settings.inputDevice, let au = av.inputNode.audioUnit { AudioIO.setDevice(uid: uid, on: au) }
+        if let frames = settings.bufferFrames {
+            for uid in Set([inputDeviceUID, outputDeviceUID].compactMap { $0 }) { AudioIO.setBufferFrames(frames, uid: uid) }
+        }
         #endif
         let input = av.inputNode
         let inFormat = input.outputFormat(forBus: 0)
@@ -70,13 +79,16 @@ final class JamAudio: @unchecked Sendable {
         jam.prepare(sampleRate: sampleRate)
         let stereo = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 2)!
 
-        let sink = AVAudioSinkNode { [unowned self] _, frames, abl -> OSStatus in
+        let sink = AVAudioSinkNode { [unowned self] timestamp, frames, abl -> OSStatus in
             let buffers = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: abl))
             let n = min(Int(frames), 4096)
             let ch = min(self.inputChannel.load(ordering: .relaxed), max(buffers.count - 1, 0))
             let input = buffers.count > ch ? buffers[ch].mData?.assumingMemoryBound(to: Float.self) : nil
+            // When the input was taken: the MIDI Clock's beat is placed against it.
+            let ts = timestamp.pointee
+            let hostTime = ts.mFlags.contains(.hostTimeValid) && ts.mHostTime != 0 ? ts.mHostTime : nil
             self.jam.render(frames: n, inputL: input, inputR: input, left: self.scratchL, right: self.scratchR,
-                            hostTempo: nil, hostPlaying: nil)
+                            hostTempo: nil, hostPlaying: nil, hostTime: hostTime)
             self.ring.write(self.scratchL, self.scratchR, frames: n)
             return noErr
         }
@@ -132,6 +144,29 @@ final class JamAudio: @unchecked Sendable {
         []
         #endif
     }
+
+    /// The buffer size in use (frames per cycle) and the sample rate.
+    var bufferFrames: Int {
+        #if os(macOS)
+        inputDeviceUID.flatMap { AudioIO.bufferFrames(uid: $0) } ?? 512
+        #else
+        Int((AVAudioSession.sharedInstance().ioBufferDuration * AVAudioSession.sharedInstance().sampleRate).rounded())
+        #endif
+    }
+
+    /// The buffer sizes the interface allows (nil: unknown, iOS: the system decides).
+    var bufferRange: ClosedRange<Int>? {
+        #if os(macOS)
+        inputDeviceUID.flatMap { AudioIO.bufferFrameRange(uid: $0) }
+        #else
+        nil
+        #endif
+    }
+
+    #if os(macOS)
+    private var inputDeviceUID: String? { settings.inputDevice ?? AudioIO.defaultDeviceUID(input: true) }
+    private var outputDeviceUID: String? { settings.outputDevice ?? AudioIO.defaultDeviceUID(input: false) }
+    #endif
 
     /// The input interface in use, by name.
     var inputName: String {

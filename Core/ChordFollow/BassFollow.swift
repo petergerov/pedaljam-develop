@@ -50,6 +50,14 @@ final class BassFollow: @unchecked Sendable {
     /// (docs/bass-follow.md 7.9) it added wrong changes (strummed chords 0 → 1.8 a minute) and no speed; the memory's
     /// guess only makes the expected chord favoured and taken at once.
     nonisolated(unsafe) static var memoryCommits = false
+    /// PedalJam's Play Ahead (this instance): the memory changes the bass on the learned beat by itself, as
+    /// `memoryCommits`. Measured on real guitar (README "Speed"): a repeated passage followed in 0.25 s instead of
+    /// 0.38 s, for 5.0 instead of 3.8 wrong changes a minute.
+    let playsAhead = AtomicInt(0)
+    /// When the memory may change the bass by itself: chords of context matched, and guesses in a row come true
+    /// (PedalJam 16.12.2026: 4; 2 → 0.22 s, 6.0 wrong a minute; 3 → 0.23 s, 5.4; 4 → 0.25 s, 5.0).
+    nonisolated(unsafe) static var memoryCommitMatched = 2
+    nonisolated(unsafe) static var memoryCommitHits = 4
 
     /// `offlineModels`: the model front ends run on the caller's thread (tools, tests).
     init(offlineModels: Bool = false) { detector = ChordDetector(offline: offlineModels) }
@@ -430,7 +438,8 @@ final class BassFollow: @unchecked Sendable {
         // With `memoryCommits` (tools) it changes the bass by itself once sure, where every earlier passage went on
         // the same way.
         predictionSure = false
-        let sure = Self.memoryCommits && g.matched >= 2 && memory.hits >= 2 && g.unanimous && predictOn.value != 0
+        let sure = (Self.memoryCommits || playsAhead.value != 0) && g.matched >= Self.memoryCommitMatched && memory.hits >= Self.memoryCommitHits
+            && g.unanimous && predictOn.value != 0
         detector.setExpectation(now: Int16(g.now), next: Int16(expectedNextCode), trust: trust)
         if sure, ahead == 0, g.next != g.now {
             follower.commitPredicted(LiveChord(root: g.next % 12, minor: g.next >= 12, confidence: 0.9))

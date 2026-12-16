@@ -179,6 +179,13 @@ final class PadSynth {
 
     // Harmony: the one sounding, one waiting for `holdoff`, and the third still to come.
     private var current: PadHarmony?
+    /// Quick changes (PedalJam's default): every harmony is taken at once, with its third, and the voices move
+    /// together in a short crossfade. Off: a heard chord waits `holdoff`, the voices move one by one, slowly.
+    private var quick = false
+    /// The crossfade of a voice moving to its new note.
+    private var morphTime: Float { quick ? min(preset.morph, 0.3) : preset.morph }
+    /// The harmony the pads have taken (tools: how late they follow).
+    var takenHarmony: PadHarmony? { current }
     private var waiting: PadHarmony?
     private var waitingFrames = 0
     private var thirdIn = true
@@ -274,6 +281,9 @@ final class PadSynth {
         masterTarget = on ? 1 : 0
     }
 
+    /// Quick changes on or off (audio thread).
+    func setQuick(_ on: Bool) { quick = on }
+
     /// The harmony now (each render chunk). A sure one is taken at once; one only heard after it held `holdoff`.
     func setHarmony(_ h: PadHarmony?, frames: Int) {
         guard let h else { waiting = nil; return }
@@ -282,7 +292,7 @@ final class PadSynth {
             if !thirdIn && h.sure { thirdTimer = 0 }   // sure now: the third comes at once
             return
         }
-        if h.sure || current == nil {
+        if h.sure || current == nil || quick {
             waiting = nil
             apply(h)
             return
@@ -305,7 +315,7 @@ final class PadSynth {
 
     /// Takes a harmony: the new notes per voice slot, common tones kept, the others moved to the nearest chord tone.
     private func apply(_ h: PadHarmony) {
-        let thirdNow = preset.thirds && h.quality != .power && h.sure
+        let thirdNow = preset.thirds && h.quality != .power && (h.sure || quick)
         current = h
         thirdIn = thirdNow || !preset.thirds || h.quality == .power
         thirdTimer = thirdIn ? 0 : Int(1.1 * sampleRate)
@@ -346,13 +356,13 @@ final class PadSynth {
         for s in 0..<n {
             let old = slotNote[s], new = notes[s]
             if old == new, slotPartial[s] >= 0 { continue }
-            let delay = Int(Float(moved) * preset.stagger * sampleRate * (0.8 + 0.4 * random()))
+            let delay = Int(Float(moved) * preset.stagger * (quick ? 0.1 : 1) * sampleRate * (0.8 + 0.4 * random()))
             moved += 1
             startNote(slot: s, note: new, from: old, delay: delay)
         }
         // Slots this sound doesn't use any more fade out.
         for s in n..<Self.maxVoices where slotPartial[s] >= 0 {
-            fade(slotPartial[s], to: 0, seconds: preset.morph, delay: 0)
+            fade(slotPartial[s], to: 0, seconds: morphTime, delay: 0)
             slotPartial[s] = -1; slotNote[s] = -1
         }
     }
@@ -388,7 +398,7 @@ final class PadSynth {
             slotNote[s] = note
             return
         }
-        if oldPartial >= 0 { fade(oldPartial, to: 0, seconds: preset.morph, delay: delay) }
+        if oldPartial >= 0 { fade(oldPartial, to: 0, seconds: morphTime, delay: delay) }
         let i = freePartial()
         var p = Partial()
         p.active = true
@@ -396,7 +406,7 @@ final class PadSynth {
         p.gain = 0
         p.delay = delay
         p.target = 1
-        p.rate = 1 / max((old < 0 ? preset.attack : preset.morph) * sampleRate, 1)
+        p.rate = 1 / max((old < 0 ? preset.attack : morphTime) * sampleRate, 1)
         p.p0 = random(); p.p1 = random(); p.p2 = random(); p.p3 = random()
         p.lfo = random(); p.lfoInc = (0.05 + 0.08 * random()) / sampleRate
         p.drift = random(); p.driftInc = (0.03 + 0.05 * random()) / sampleRate

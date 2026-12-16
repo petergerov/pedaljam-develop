@@ -11,5 +11,10 @@ struct PedalJamApp: App {
                 .frame(minWidth: 420, minHeight: 640)
                 #endif
         }
+        #if os(macOS)
+        Settings {
+            AudioSettingsView(model: model)
+        }
+        #endif
     }
 }

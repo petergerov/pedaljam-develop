@@ -1,5 +1,40 @@
 import SwiftUI
 
+/// A meter as the front screen shows it, with a hardware meter's calm: the bar is the RMS (300 ms), behind it the
+/// peak (rising at once, falling 11 dB a second, as a PPM), and the held peak (the marker and the number: the highest,
+/// kept 2 s, then the peak of now; it steps, it doesn't count down). The clip light stays 5 s, or until tapped.
+struct MeterState: Equatable {
+    static let floor = -60.0
+    var rms = floor
+    var peak = floor
+    var hold = floor
+    var clip = false
+    private var holdAge = 0.0, clipAge = 0.0
+
+    static func db(_ x: Float) -> Double { x > 0 ? max(20 * log10(Double(x)), floor) : floor }
+
+    /// The peak since the last update and the RMS now (linear), `dt` seconds later; `clipAt`: the peak that clips.
+    mutating func update(peak p: Float, rms r: Float, dt: Double, clipAt: Float) {
+        let pd = Self.db(p)
+        peak = max(pd, peak - 11 * dt)
+        rms = min(Self.db(r), peak)
+        if pd >= hold {
+            hold = pd; holdAge = 0
+        } else {
+            holdAge += dt
+            if holdAge > 2 { hold = peak; holdAge = 0 }
+        }
+        if p >= clipAt {
+            clip = true; clipAge = 0
+        } else if clip {
+            clipAge += dt
+            if clipAge > 5 { clip = false }
+        }
+    }
+
+    mutating func resetClip() { clip = false; hold = peak; holdAge = 0 }
+}
+
 /// The app's state: the engine's parameters as the UI shows them, the status polled from the audio thread, the kits.
 @MainActor
 @Observable
@@ -23,6 +58,8 @@ final class JamModel {
     var padOn = true
     var padVolume: Double = 0.7
     var padSound: PadSound = .shimmer
+    var padChange: PadChange = .quick
+    var playAhead = true
     var guitarThru = true
     var guitarVolume: Double = 1
     var masterVolume: Double = 0.8
@@ -34,16 +71,39 @@ final class JamModel {
     var outputInterfaces: [InputInterface] = []
     var inputName = ""
     var inputChannelCount = 1
+    /// The buffer size in use (frames per cycle), the sizes the interface allows, and the sample rate.
+    var bufferFrames = 0
+    var bufferRange: ClosedRange<Int>?
+    var sampleRate: Double = 48000
+    /// The app's tempo from a MIDI Clock: nil (its own), `MIDIClockInput.anySource`, or a MIDI source's name.
+    var clockSource: String?
+    /// The MIDI sources there are (the app's clock menu).
+    var clockSources: [String] = []
+    @ObservationIgnored private var midiClock: MIDIClockInput?
 
     // Status.
     var followed = "—"
     var heard: String?
     var inputs = JamInputStatus()
     var outputLevel: Double = 0
+    /// The front screen's meters: the guitar heard, and PedalJam's output.
+    var inMeter = MeterState()
+    var outMeter = MeterState()
+    @ObservationIgnored private var lastMeterTime = Date()
+    /// When a chord was last heard and the guitar last sounded: the screen holds both a moment, so it doesn't flicker
+    /// between strums.
+    @ObservationIgnored private var lastHeardTime = Date.distantPast
+    @ObservationIgnored private var lastGuitarTime = Date.distantPast
+    /// The guitar has been silent long enough to say so (1.5 s).
+    var guitarSilent = true
     var beat = 0
     var engineSaysPlaying = false
     var learning = false
+    var playingAhead = false
     var hostTempo: Double?
+    /// The MIDI Clock's tempo while it is followed and ticks (nil: none), and whether it runs.
+    var clockTempo: Double?
+    var clockRunning = false
     var kitList: [JamKits.Kit] = []
     @ObservationIgnored private var tapTimes: [Date] = []
     @ObservationIgnored private var started = false
@@ -77,6 +137,8 @@ final class JamModel {
         padOn = jam.get(.padOn) >= 0.5
         padVolume = Double(jam.get(.padVolume))
         padSound = PadSound(rawValue: Int(jam.get(.padSound))) ?? .shimmer
+        padChange = PadChange(rawValue: Int(jam.get(.padChange))) ?? .quick
+        playAhead = jam.get(.playAhead) >= 0.5
         guitarThru = jam.get(.guitarThru) >= 0.5
         guitarVolume = Double(jam.get(.guitarLevel))
         masterVolume = Double(jam.get(.volume))
@@ -100,6 +162,10 @@ final class JamModel {
                 #endif
             }
             audio.onRestart = { [weak self] in self?.refreshAudio() }
+            let clock = MIDIClockInput(queue: jam.clockIn)
+            clock.onSourcesChange = { [weak self] in self?.clockSources = MIDIClockInput.sourceNames() }
+            midiClock = clock
+            clockSources = MIDIClockInput.sourceNames()
         }
         kitList = kits.all
         kits.onChange = { [weak self] in Task { @MainActor in self?.kitList = self?.kits.all ?? [] } }
@@ -116,10 +182,16 @@ final class JamModel {
         write(.padOn, padOn ? 1 : 0)
         write(.padVolume, Float(padVolume))
         write(.padSound, Float(padSound.rawValue))
+        write(.padChange, Float(padChange.rawValue))
+        write(.playAhead, playAhead ? 1 : 0)
         write(.guitarThru, guitarThru ? 1 : 0)
         write(.guitarLevel, Float(guitarVolume))
         write(.volume, Float(masterVolume))
         write(.inputSource, Float(inputSource.rawValue))
+        if let midiClock {
+            midiClock.select(clockSource)
+            jam.midiClockSync.value = clockSource != nil ? 1 : 0
+        }
         kits.selectBass(id: bassKitID)
         kits.selectPad(id: padOn ? padSound.kitID : nil)
         if !isPlugIn { save() }
@@ -127,14 +199,32 @@ final class JamModel {
 
     func poll() {
         followed = jam.followedChord
-        heard = jam.heardChord?.name
+        let now = Date()
+        if let h = jam.heardChord?.name {
+            if h != heard { heard = h }
+            lastHeardTime = now
+        } else if heard != nil, now.timeIntervalSince(lastHeardTime) > 0.8 {
+            heard = nil
+        }
         inputs = readInputs()
         outputLevel = Double(jam.outputLevel)
+        if inputs.heard != nil, guitarLevel >= 0.003 { lastGuitarTime = now }
+        let silent = now.timeIntervalSince(lastGuitarTime) > 1.5
+        if silent != guitarSilent { guitarSilent = silent }
+        let dt = min(now.timeIntervalSince(lastMeterTime), 0.25)
+        lastMeterTime = now
+        inMeter.update(peak: jam.inputMeter.take(), rms: jam.inputMeter.rms, dt: dt, clipAt: 0.989)    // −0.1 dBFS
+        outMeter.update(peak: jam.outputMeter.take(), rms: jam.outputMeter.rms, dt: dt, clipAt: 0.98)  // soft clip
         beat = jam.beat
         engineSaysPlaying = jam.isPlaying
         learning = jam.isLearning
+        playingAhead = jam.isPlayingAhead
         hostTempo = isPlugIn ? jam.hostTempoSeen : nil
+        clockTempo = isPlugIn ? nil : jam.clockTempoSeen
+        clockRunning = !isPlugIn && jam.clockRunning
     }
+
+    func resetClips() { inMeter.resetClip(); outMeter.resetClip() }
 
     func tap() {
         let now = Date()
@@ -166,15 +256,41 @@ final class JamModel {
         outputInterfaces = audio.outputInterfaces
         inputName = audio.inputName
         inputChannelCount = audio.inputChannels
+        bufferFrames = audio.bufferFrames
+        bufferRange = audio.bufferRange
+        sampleRate = audio.sampleRate
         if audioSettings.inputChannel >= inputChannelCount { audioSettings.inputChannel = 0 }
     }
 
     func setInputDevice(_ uid: String?) { var s = audioSettings; s.inputDevice = uid; s.inputChannel = 0; startAudio(s) }
     func setOutputDevice(_ uid: String?) { var s = audioSettings; s.outputDevice = uid; startAudio(s) }
+    /// The buffer size (frames per cycle; nil: the system's): the audio starts again with it.
+    func setBufferFrames(_ frames: Int?) { var s = audioSettings; s.bufferFrames = frames; startAudio(s) }
+
+    /// Frames as milliseconds at the sample rate in use.
+    func milliseconds(_ frames: Int) -> String { String(format: "%.1f ms", Double(frames) / max(sampleRate, 1) * 1000) }
     func setInputChannel(_ c: Int) {
         audioSettings.inputChannel = c
         audio?.inputChannel.store(c, ordering: .relaxed)
         audioSettings.save()
+    }
+
+    /// The tempo playing: the host's, the MIDI Clock's, or the app's own.
+    var shownTempo: Double { hostTempo ?? clockTempo ?? tempo }
+    /// The tempo comes from outside (the host, a MIDI Clock): − / + and Tap don't change it.
+    var tempoFromOutside: Bool { hostTempo != nil || clockTempo != nil }
+
+    /// What the MIDI Clock does, in one line (nil: the app's own tempo).
+    var clockStatus: String? {
+        guard let clockSource else { return nil }
+        let name = clockSource == MIDIClockInput.anySource ? "a MIDI Clock" : clockSource
+        if let e = midiClock?.error { return e }
+        if clockSource != MIDIClockInput.anySource && !clockSources.contains(clockSource) {
+            return "\(name) isn't there: open the app that sends it (PedalBeat: Settings › MIDI Out › MIDI Clock Out)"
+        }
+        guard let t = clockTempo else { return "Waiting for \(name)… (PedalBeat: turn on MIDI Clock Out)" }
+        return clockRunning ? "Playing with \(name) at \(Int(t.rounded())) BPM"
+                            : "\(name) at \(Int(t.rounded())) BPM: PedalJam starts with it"
     }
 
     /// The level of the guitar heard now (0…1).
@@ -189,7 +305,7 @@ final class JamModel {
     /// What to do next, in one line.
     var hint: String {
         if let audioError { return audioError }
-        if inputs.heard == nil || guitarLevel < 0.003 {
+        if inputs.heard == nil || guitarSilent {
             if isPlugIn {
                 switch inputSource {
                 case .sideChain: return inputs.sideChainConnected ? "Nothing on the Side Chain: play, or route your guitar to it" : "No Side Chain connected: choose your guitar track in the host's Side Chain menu"
@@ -197,10 +313,14 @@ final class JamModel {
                 case .auto: return "No guitar heard: put PedalJam on your guitar's channel, or route it to the Side Chain"
                 }
             }
-            return "No guitar heard: check the input below"
+            return "No guitar heard: check the input in Audio Settings (the gear)"
         }
-        if !engineSaysPlaying { return isPlugIn ? "Press Play, or start the host, then play a chord" : "Press Play, then play a chord" }
+        if !engineSaysPlaying {
+            if isPlugIn { return "Press Play, or start the host, then play a chord" }
+            return clockSource != nil ? "Start the drums (or press Play), then play a chord" : "Press Play, then play a chord"
+        }
         if followed == "—" { return "Play a chord: the bass and pads come in" }
+        if playingAhead { return "Playing ahead: this part comes as learned" }
         return learning ? "Following you, and learning the progression" : "Following you"
     }
 
@@ -225,8 +345,9 @@ final class JamModel {
     private func save() {
         let d: [String: Any] = ["tempo": tempo, "bassOn": bassOn, "bassVolume": bassVolume, "bassStyle": bassStyle.rawValue,
                                 "bassKitID": bassKitID ?? "", "padOn": padOn, "padVolume": padVolume,
-                                "padSound": padSound.rawValue, "guitarThru": guitarThru,
-                                "guitarVolume": guitarVolume, "masterVolume": masterVolume]
+                                "padSound": padSound.rawValue, "padChange": padChange.rawValue, "playAhead": playAhead, "guitarThru": guitarThru,
+                                "guitarVolume": guitarVolume, "masterVolume": masterVolume,
+                                "clockSource": clockSource ?? ""]
         UserDefaults.standard.set(d, forKey: Self.savedKey)
     }
 
@@ -240,8 +361,11 @@ final class JamModel {
         padOn = d["padOn"] as? Bool ?? padOn
         padVolume = d["padVolume"] as? Double ?? padVolume
         padSound = (d["padSound"] as? Int).flatMap(PadSound.init(rawValue:)) ?? padSound
+        padChange = (d["padChange"] as? Int).flatMap(PadChange.init(rawValue:)) ?? padChange
+        playAhead = d["playAhead"] as? Bool ?? playAhead
         guitarThru = d["guitarThru"] as? Bool ?? guitarThru
         guitarVolume = d["guitarVolume"] as? Double ?? guitarVolume
         masterVolume = d["masterVolume"] as? Double ?? masterVolume
+        if let c = d["clockSource"] as? String { clockSource = c.isEmpty ? nil : c }
     }
 }

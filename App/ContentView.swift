@@ -16,16 +16,19 @@ struct ContentView: View {
     @Bindable var model: JamModel
     @State private var importing = false
     @State private var mixerShown = false
+    @State private var settingsShown = false
 
     var body: some View {
         VStack(spacing: 0) {
-            TopBar(model: model, mixerShown: $mixerShown)
+            TopBar(model: model, mixerShown: $mixerShown, settingsShown: $settingsShown)
                 .zIndex(1)
+            MeterStrip(model: model)
             ScrollView {
                 VStack(spacing: 14) {
                     ChordDisplay(model: model)
                     TransportRow(model: model)
-                    InputCard(model: model)
+                    if !model.isPlugIn { ClockCard(model: model) }
+                    InputCard(model: model, settingsShown: $settingsShown)
                     BassCard(model: model)
                     PadCard(model: model, importing: $importing)
                 }
@@ -42,8 +45,11 @@ struct ContentView: View {
             await model.start()
             while !Task.isCancelled {
                 model.poll()
-                try? await Task.sleep(for: .milliseconds(80))
+                try? await Task.sleep(for: .milliseconds(33))
             }
+        }
+        .sheet(isPresented: $settingsShown) {
+            AudioSettingsView(model: model, done: { settingsShown = false })
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [UTType(filenameExtension: "pbkit") ?? .data],
                       allowsMultipleSelection: true) { result in
@@ -57,6 +63,7 @@ struct ContentView: View {
 private struct TopBar: View {
     @Bindable var model: JamModel
     @Binding var mixerShown: Bool
+    @Binding var settingsShown: Bool
 
     var body: some View {
         HStack(spacing: 10) {
@@ -66,7 +73,6 @@ private struct TopBar: View {
                 .foregroundStyle(JamTheme.accent)
                 .overlay(Capsule().stroke(JamTheme.accent.opacity(0.7), lineWidth: 1))
             Spacer()
-            OutputMeter(level: model.outputLevel)
             Button { withAnimation(.easeInOut(duration: 0.15)) { mixerShown.toggle() } } label: {
                 Image(systemName: speakerSymbol)
                     .font(.system(size: 17))
@@ -87,6 +93,18 @@ private struct TopBar: View {
                         .offset(y: 46)
                         .transition(.opacity.combined(with: .move(edge: .top)))
                 }
+            }
+            if !model.isPlugIn {
+                Button { settingsShown = true } label: {
+                    Image(systemName: "gearshape")
+                        .font(.system(size: 17))
+                        .frame(width: 40, height: 36)
+                        .background(JamTheme.panel, in: RoundedRectangle(cornerRadius: 8))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("Audio Settings: interface, guitar input, output, buffer size")
+                .accessibilityLabel("Audio Settings")
             }
             HelpButton(title: "PedalJam", text: """
                 PedalJam plays a bass line and pads that follow the chords you play on your guitar.
@@ -115,16 +133,106 @@ private struct TopBar: View {
     }
 }
 
-private struct OutputMeter: View {
-    let level: Double
+/// The front screen's meters: IN (the guitar heard; the plug-in: its track or the Side Chain) and OUT (PedalJam's
+/// output), with their scale. Tap: the clip lights go out.
+private struct MeterStrip: View {
+    let model: JamModel
     var body: some View {
-        GeometryReader { g in
-            ZStack(alignment: .leading) {
-                Capsule().fill(JamTheme.panelHi)
-                Capsule().fill(level > 0.95 ? Color.red : JamTheme.accent).frame(width: g.size.width * min(level, 1))
-            }
+        VStack(spacing: 4) {
+            LevelMeter(label: "IN", state: model.inMeter)
+            LevelMeter(label: "OUT", state: model.outMeter)
+            MeterScale()
         }
-        .frame(width: 60, height: 5)
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
+        .frame(maxWidth: 592)
+        .frame(maxWidth: .infinity)
+        .background(JamTheme.bg)
+        .contentShape(Rectangle())
+        .onTapGesture { model.resetClips() }
+        .help("Levels in dBFS: the bar is the loudness (RMS), the light part behind it the peaks, the line and the number the highest peak. Red: too loud (tap to clear).")
+    }
+}
+
+/// The meters' geometry: −60…0 dB in 1 dB segments, the label's and the number's columns.
+private enum MeterLayout {
+    static let floor = MeterState.floor
+    static let labelWidth: CGFloat = 28
+    static let numberWidth: CGFloat = 44
+    static let spacing: CGFloat = 8
+    static let segments = Int(-MeterState.floor)
+    static func x(_ db: Double, width w: CGFloat) -> CGFloat { w * CGFloat(min(max((db - floor) / -floor, 0), 1)) }
+    /// A segment's colour by the dB at its top: green to −12, amber to −3, red above.
+    static func color(_ top: Double) -> Color {
+        top > -3 ? Color(red: 1, green: 0.23, blue: 0.19) : top > -12 ? Color(red: 1, green: 0.78, blue: 0.1)
+                 : Color(red: 0.2, green: 0.82, blue: 0.4)
+    }
+}
+
+/// One meter: a row of 1 dB segments; lit to the RMS, dimly lit to the peak, the held peak one bright segment.
+private struct LevelMeter: View {
+    let label: String
+    let state: MeterState
+
+    var body: some View {
+        HStack(spacing: MeterLayout.spacing) {
+            Text(label)
+                .font(.system(size: 10, weight: .bold, design: .monospaced))
+                .foregroundStyle(JamTheme.dim)
+                .frame(width: MeterLayout.labelWidth, alignment: .leading)
+            Canvas { ctx, size in
+                let n = MeterLayout.segments
+                let step = size.width / CGFloat(n)
+                let gap: CGFloat = step > 4 ? 1 : 0.5
+                let holdSegment = state.hold > MeterState.floor + 0.5 ? Int((state.hold - MeterState.floor).rounded(.up)) - 1 : -1
+                for i in 0..<n {
+                    let top = MeterState.floor + Double(i + 1)        // the segment's upper dB
+                    let rect = CGRect(x: CGFloat(i) * step, y: 0, width: step - gap, height: size.height)
+                    let color = MeterLayout.color(top)
+                    let shade: GraphicsContext.Shading
+                    if top <= state.rms + 0.5 || i == holdSegment {
+                        shade = .color(color)
+                    } else if top <= state.peak + 0.5 {
+                        shade = .color(color.opacity(0.38))
+                    } else {
+                        shade = .color(Color.white.opacity(0.07))
+                    }
+                    ctx.fill(Path(rect), with: shade)
+                }
+            }
+            .frame(height: 6)
+            Text(state.hold <= MeterState.floor + 0.5 ? "−∞" : String(format: "%.1f", state.hold))
+                .font(.system(size: 10, weight: .medium, design: .monospaced))
+                .monospacedDigit()
+                .foregroundStyle(state.clip ? Color.white : JamTheme.dim)
+                .frame(width: MeterLayout.numberWidth - 6, alignment: .trailing)
+                .padding(.horizontal, 3)
+                .background(state.clip ? MeterLayout.color(0) : Color.clear, in: RoundedRectangle(cornerRadius: 3))
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label == "IN" ? "Input level" : "Output level")
+        .accessibilityValue(state.hold <= MeterState.floor + 0.5 ? "silent"
+                            : String(format: "peak %.0f dB%@", state.hold, state.clip ? ", clipping" : ""))
+    }
+}
+
+/// The dB marks under the meters.
+private struct MeterScale: View {
+    var body: some View {
+        HStack(spacing: MeterLayout.spacing) {
+            Color.clear.frame(width: MeterLayout.labelWidth, height: 1)
+            GeometryReader { g in
+                ForEach([-48.0, -36, -24, -18, -12, -6, -3, 0], id: \.self) { d in
+                    Text(d == 0 ? "0" : "\(Int(d))")
+                        .font(.system(size: 8, design: .monospaced))
+                        .foregroundStyle(JamTheme.dim.opacity(0.8))
+                        .fixedSize()
+                        .position(x: MeterLayout.x(d, width: g.size.width) - (d == 0 ? 3 : 0), y: 5)
+                }
+            }
+            .frame(height: 10)
+            Color.clear.frame(width: MeterLayout.numberWidth, height: 1)
+        }
         .accessibilityHidden(true)
     }
 }
@@ -219,15 +327,24 @@ private struct ChordDisplay: View {
                         .frame(width: 10, height: 10)
                 }
             }
+            // Always laid out (shown or not), so the screen below never moves.
             HStack(spacing: 8) {
-                if let h = model.heard { Text("hears \(h)").foregroundStyle(JamTheme.dim) }
-                if model.learning { Text("LEARNING").font(.caption2.bold()).foregroundStyle(JamTheme.accent) }
+                Text("hears \(model.heard ?? "—")")
+                    .foregroundStyle(JamTheme.dim)
+                    .opacity(model.heard == nil ? 0 : 1)
+                Text(model.playingAhead ? "AHEAD" : "LEARNING")
+                    .font(.caption2.bold())
+                    .foregroundStyle(JamTheme.accent)
+                    .opacity(model.playingAhead || model.learning ? 1 : 0)
             }
             .font(.callout)
+            .frame(height: 20)
+            .animation(.easeInOut(duration: 0.15), value: model.heard == nil)
             Text(model.hint)
                 .font(.callout.weight(.medium))
                 .multilineTextAlignment(.center)
-                .foregroundStyle(model.followed == "—" || model.guitarLevel < 0.003 ? JamTheme.accent : JamTheme.dim)
+                .lineLimit(2, reservesSpace: true)
+                .foregroundStyle(model.followed == "—" || model.guitarSilent ? JamTheme.accent : JamTheme.dim)
                 .padding(.horizontal, 12)
         }
         .frame(maxWidth: .infinity)
@@ -255,27 +372,62 @@ private struct TransportRow: View {
             HStack(spacing: 4) {
                 Button { model.tempo = max(30, model.tempo - 1); model.apply() } label: { Image(systemName: "minus").frame(width: 30, height: 36) }
                 VStack(spacing: 0) {
-                    Text("\(Int(model.hostTempo ?? model.tempo))").font(.system(size: 20, weight: .bold, design: .monospaced))
-                    Text(model.hostTempo != nil ? "BPM · HOST" : "BPM").font(.system(size: 9, design: .monospaced)).foregroundStyle(JamTheme.dim)
+                    Text("\(Int(model.shownTempo.rounded()))").font(.system(size: 20, weight: .bold, design: .monospaced))
+                    Text(model.hostTempo != nil ? "BPM · HOST" : model.clockTempo != nil ? "BPM · CLOCK" : "BPM")
+                        .font(.system(size: 9, design: .monospaced)).foregroundStyle(JamTheme.dim)
                 }
                 .frame(minWidth: 62)
                 Button { model.tempo = min(300, model.tempo + 1); model.apply() } label: { Image(systemName: "plus").frame(width: 30, height: 36) }
             }
             .buttonStyle(.bordered)
-            .disabled(model.hostTempo != nil)
+            .disabled(model.tempoFromOutside)
             Button("Tap") { model.tap() }
                 .buttonStyle(.bordered)
                 .frame(minHeight: 36)
-                .disabled(model.hostTempo != nil)
+                .disabled(model.tempoFromOutside)
                 .help("Tap the tempo")
         }
     }
+}
+
+// MARK: - The tempo from another app (MIDI Clock)
+
+private struct ClockCard: View {
+    @Bindable var model: JamModel
+    var body: some View {
+        Card(title: "Tempo From", help: Self.help) {
+            Picker("Tempo from", selection: Binding(get: { model.clockSource }, set: { model.clockSource = $0; model.apply() })) {
+                Text("PedalJam (own tempo)").tag(String?.none)
+                Text("Any MIDI Clock").tag(Optional(MIDIClockInput.anySource))
+                ForEach(model.clockSources, id: \.self) { Text($0).tag(Optional($0)) }
+                if let s = model.clockSource, s != MIDIClockInput.anySource, !model.clockSources.contains(s) {
+                    Text("\(s) (not there)").tag(Optional(s))
+                }
+            }
+            .labelsHidden()
+            if let status = model.clockStatus {
+                HStack(spacing: 6) {
+                    Circle().fill(model.clockRunning ? JamTheme.accent : model.clockTempo != nil ? Color.green : JamTheme.dim)
+                        .frame(width: 8, height: 8)
+                    Text(status).font(.caption).foregroundStyle(JamTheme.dim)
+                }
+            }
+        }
+    }
+
+    static let help = """
+        PedalJam can play to another app's beat. In PedalBeat turn on Settings › MIDI Out › MIDI Clock Out, then \
+        choose "PedalBeat Clock" here: PedalJam takes PedalBeat's tempo, starts and stops with it, and plays its \
+        bass on PedalBeat's beat. Turn PedalBeat's own bass and pads off. Any app or device that sends MIDI Clock \
+        works the same way.
+        """
 }
 
 // MARK: - The guitar
 
 private struct InputCard: View {
     @Bindable var model: JamModel
+    @Binding var settingsShown: Bool
     var body: some View {
         Card(title: "Guitar", help: model.isPlugIn ? Self.pluginHelp : Self.appHelp) {
             if model.isPlugIn {
@@ -289,10 +441,17 @@ private struct InputCard: View {
                 InputMeter(name: "Side Chain", level: model.inputs.sideChainLevel, connected: model.inputs.sideChainConnected,
                            heard: model.inputs.heard == .sideChain)
             } else {
-                AudioInterfaceRows(model: model)
                 InputMeter(name: "In \(model.audioSettings.inputChannel + 1)", level: Float(model.guitarLevel),
                            connected: model.inputs.inputConnected, heard: model.inputs.heard != nil)
+                HStack {
+                    Text("\(model.inputName) · \(model.bufferFrames) samples (\(model.milliseconds(model.bufferFrames)))")
+                        .font(.caption).foregroundStyle(JamTheme.dim).lineLimit(1)
+                    Spacer()
+                    Button("Audio Settings…") { settingsShown = true }.buttonStyle(.bordered)
+                }
             }
+            Toggle("Play ahead when a part comes again", isOn: Binding(get: { model.playAhead }, set: { model.playAhead = $0; model.apply() }))
+                .help("PedalJam learns the chords as you play. When a verse or chorus comes again and its chords come as learned, the bass and pads change on the learned beat, not after hearing the chord. Off: they always wait to hear it (a little later, a few wrong changes less).")
             Toggle("Hear my guitar through PedalJam", isOn: Binding(get: { model.guitarThru }, set: { model.guitarThru = $0; model.apply() }))
                 .help(model.isPlugIn ? "Off: PedalJam plays only the bass and pads (the guitar goes on another channel)."
                                      : "Off when you hear your guitar another way (an amp, your interface's direct monitoring).")
@@ -300,9 +459,10 @@ private struct InputCard: View {
     }
 
     static let appHelp = """
-        Plug your guitar into your audio interface, then choose here: the interface, the input your guitar is on \
-        (In 1, In 2 …) and where PedalJam plays (Output). Allow the microphone when asked: that is how PedalJam \
-        hears the guitar. Clean guitar works best; heavy distortion makes chords harder to hear.
+        Plug your guitar into your audio interface, then choose in Audio Settings (the gear): the interface, the \
+        input your guitar is on (In 1, In 2 …), where PedalJam plays (Output) and the buffer size. Allow the \
+        microphone when asked: that is how PedalJam hears the guitar. Clean guitar works best; heavy distortion makes \
+        chords harder to hear.
         """
     static let pluginHelp = """
         Auto: the Side Chain while something plays on it, else this channel's own audio. Track Input: always this \
@@ -311,10 +471,74 @@ private struct InputCard: View {
         """
 }
 
-/// The app's audio: the interface, the guitar's input channel, and the output.
-private struct AudioInterfaceRows: View {
+/// The app's Audio Settings (the gear; macOS also ⌘,): the interface, the guitar's input, the output, the buffer size.
+struct AudioSettingsView: View {
     @Bindable var model: JamModel
+    /// Closes the sheet (nil: in the Settings window).
+    var done: (() -> Void)?
+
     var body: some View {
+        VStack(spacing: 0) {
+            if let done {
+                HStack {
+                    Text("Audio Settings").font(.headline)
+                    Spacer()
+                    Button("Done", action: done).keyboardShortcut(.defaultAction)
+                }
+                .padding(.horizontal, 20).padding(.top, 16).padding(.bottom, 4)
+            }
+            Form {
+                Section("Guitar") {
+                    AudioInterfaceRows(model: model, part: .input)
+                    InputMeter(name: "In \(model.audioSettings.inputChannel + 1)", level: Float(model.guitarLevel),
+                               connected: model.inputs.inputConnected, heard: model.inputs.heard != nil)
+                }
+                Section("Output") {
+                    AudioInterfaceRows(model: model, part: .output)
+                }
+                Section {
+                    Picker("Buffer size", selection: Binding(get: { model.audioSettings.bufferFrames },
+                                                             set: { model.setBufferFrames($0) })) {
+                        Text(model.audioSettings.bufferFrames == nil ? "System (\(model.bufferFrames) samples)" : "System").tag(Int?.none)
+                        ForEach(bufferChoices, id: \.self) { n in
+                            Text("\(n) samples · \(model.milliseconds(n))").tag(Optional(n))
+                        }
+                    }
+                    LabeledContent("In use", value: "\(model.bufferFrames) samples · \(model.milliseconds(model.bufferFrames)) at \(Int(model.sampleRate)) Hz")
+                } header: {
+                    Text("Latency")
+                } footer: {
+                    Text("Smaller: your guitar through PedalJam and the bass come sooner, for more CPU (crackles: take a larger one). The chord detection itself takes 0.2–0.5 s whatever the buffer.")
+                }
+                if let e = model.audioError {
+                    Section { Text(e).foregroundStyle(JamTheme.accent) }
+                }
+            }
+            .formStyle(.grouped)
+        }
+        #if os(macOS)
+        .frame(minWidth: 440, minHeight: 460)
+        #endif
+        .preferredColorScheme(.dark)
+        .tint(JamTheme.accent)
+    }
+
+    /// The sizes offered: those the interface allows (iOS: all, the system takes the nearest).
+    private var bufferChoices: [Int] {
+        JamAudio.Settings.bufferChoices.filter { model.bufferRange?.contains($0) ?? true }
+    }
+}
+
+/// The app's audio: the interface and the guitar's input channel, or the output.
+private struct AudioInterfaceRows: View {
+    enum Part { case input, output }
+    @Bindable var model: JamModel
+    let part: Part
+    var body: some View {
+        if part == .input { inputRows } else { outputRows }
+    }
+
+    @ViewBuilder private var inputRows: some View {
         Picker("Interface", selection: Binding(get: { model.audioSettings.inputDevice }, set: { model.setInputDevice($0) })) {
             Text("System Default").tag(String?.none)
             ForEach(model.inputInterfaces) { Text($0.name).tag(Optional($0.id)) }
@@ -324,6 +548,9 @@ private struct AudioInterfaceRows: View {
             ForEach(0..<max(model.inputChannelCount, 1), id: \.self) { Text("In \($0 + 1)").tag($0) }
         }
         .help("The interface's input your guitar is on")
+    }
+
+    @ViewBuilder private var outputRows: some View {
         #if os(macOS)
         Picker("Output", selection: Binding(get: { model.audioSettings.outputDevice }, set: { model.setOutputDevice($0) })) {
             Text("System Default").tag(String?.none)
@@ -405,7 +632,7 @@ private struct PadCard: View {
     @Binding var importing: Bool
     var body: some View {
         Card(title: "Pads", on: Binding(get: { model.padOn }, set: { model.padOn = $0; model.apply() }),
-             help: "A held harmony under your guitar. It changes so softly you don't hear it: notes both chords share stay, the others move one by one, and a chord only heard is taken after it held for a moment. Celli and Contrabass play recordings (the Cello Section and Contrabass Arco kits).") {
+             help: "A held harmony under your guitar. Changes Quick: the pads move to a new chord with the bass, in a short crossfade. Smooth: so softly you don't hear it: notes both chords share stay, the others move one by one, and a chord only heard is taken after it held for a moment (a wrong guess passes unheard). Celli and Contrabass play recordings (the Cello Section and Contrabass Arco kits).") {
             Picker("Sound", selection: Binding(get: { model.padSound }, set: { model.padSound = $0; model.apply() })) {
                 Section("Synthesized") {
                     ForEach(PadSound.allCases.filter { !$0.isSampled }, id: \.rawValue) { Text($0.name).tag($0) }
@@ -417,6 +644,11 @@ private struct PadCard: View {
                 }
             }
             Text(model.padSound.about).font(.caption).foregroundStyle(JamTheme.dim)
+            Picker("Changes", selection: Binding(get: { model.padChange }, set: { model.padChange = $0; model.apply() })) {
+                ForEach(PadChange.allCases, id: \.rawValue) { Text($0.name).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .help("Quick: the pads change with the bass. Smooth: a change is hidden, the voices move slowly one by one.")
             HStack {
                 if model.padKitMissing {
                     Label("\(model.padSound.name) needs its kit (.pbkit).", systemImage: "exclamationmark.triangle")
