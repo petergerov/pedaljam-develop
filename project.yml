@@ -1,0 +1,113 @@
+name: PedalJam
+options:
+  bundleIdPrefix: com.pedaljam
+  deploymentTarget:
+    macOS: "15.0"
+    iOS: "17.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: C9LBGZNZ6P
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+    DEAD_CODE_STRIPPING: YES
+    SWIFT_OPTIMIZATION_LEVEL: "-O"
+    SWIFT_COMPILATION_MODE: wholemodule
+    SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) PEDALBEAT_NO_ORT
+    SWIFT_OBJC_BRIDGING_HEADER: Core/PedalJam-Bridging-Header.h
+    HEADER_SEARCH_PATHS: $(SRCROOT)/Core
+
+# Basic Pitch's model and the bass kits go into the app and into the plug-in (each loads its own).
+x-resources: &resources
+  - name: Embed Basic Pitch Model
+    basedOnDependencyAnalysis: false
+    script: |
+      set -euo pipefail
+      RES="${BUILT_PRODUCTS_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}"
+      rm -rf "${RES}/BasicPitch" && mkdir -p "${RES}/BasicPitch"
+      xcrun coremlcompiler compile "${SRCROOT}/Resources/BasicPitch/nmp.mlpackage" "${RES}/BasicPitch" > /dev/null
+      cp -f "${SRCROOT}/Resources/BasicPitch/LICENSE" "${RES}/BasicPitch/"
+  - name: Embed Bass Kits
+    basedOnDependencyAnalysis: false
+    script: |
+      set -euo pipefail
+      RES="${BUILT_PRODUCTS_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/BassKits"
+      mkdir -p "${RES}"
+      # Gitignored (built in PedalBeat): Electric Bass, and for the pads Cello Section and Contrabass Arco.
+      for k in "${SRCROOT}"/Resources/BassKits/*.pbkit; do [ -f "$k" ] && cp -f "$k" "${RES}/"; done
+
+targetTemplates:
+  JamApp:
+    type: application
+    sources:
+      - path: Core
+        excludes: [ChordFollow/SolititoORT.h, PedalJam-Bridging-Header.h]
+      - path: App
+        excludes: [Support]
+    settings:
+      base:
+        PRODUCT_NAME: PedalJam
+        PRODUCT_BUNDLE_IDENTIFIER: com.pedaljam.app
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: PedalJam
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: PedalJam listens to your guitar to hear the chords you play.
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.music
+    postBuildScripts: *resources
+  JamAU:
+    type: app-extension
+    sources:
+      - path: Core
+        excludes: [ChordFollow/SolititoORT.h, PedalJam-Bridging-Header.h]
+      - path: Extension
+        excludes: [Support]
+      - path: App/ContentView.swift
+      - path: App/JamModel.swift
+      - path: App/JamAudio.swift
+      - path: App/AudioIO.swift
+    settings:
+      base:
+        PRODUCT_NAME: PedalJamAU
+        PRODUCT_BUNDLE_IDENTIFIER: com.pedaljam.app.au
+        INFOPLIST_FILE: Extension/Support/Info.plist
+        SKIP_INSTALL: YES
+    postBuildScripts: *resources
+
+targets:
+  PedalJamAU-macOS:
+    templates: [JamAU]
+    platform: macOS
+    settings:
+      base:
+        CODE_SIGN_ENTITLEMENTS: Extension/Support/PedalJamAU-macOS.entitlements
+        ENABLE_HARDENED_RUNTIME: YES
+  PedalJamAU-iOS:
+    templates: [JamAU]
+    platform: iOS
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "1,2"
+  PedalJam-macOS:
+    templates: [JamApp]
+    platform: macOS
+    dependencies:
+      - target: PedalJamAU-macOS
+        embed: true
+    settings:
+      base:
+        CODE_SIGN_ENTITLEMENTS: App/Support/PedalJam-macOS.entitlements
+        ENABLE_HARDENED_RUNTIME: YES
+  PedalJam-iOS:
+    templates: [JamApp]
+    platform: iOS
+    dependencies:
+      - target: PedalJamAU-iOS
+        embed: true
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "1,2"
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIBackgroundModes: audio

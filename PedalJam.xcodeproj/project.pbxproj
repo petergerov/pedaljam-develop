@@ -1,0 +1,1076 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		026BF8A95D72BAF2F845E19F /* SolititoChord.swift in Sources */ = {isa = PBXBuildFile; fileRef = 992793B4399A7157939DF421 /* SolititoChord.swift */; };
+		04CE049A240BEDA4B7BCCCF4 /* AudioIO.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91B54C3EA804143A96A585EF /* AudioIO.swift */; };
+		0511DF0B29C96404D05133CC /* Atomic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E6FBF3F7684C78AD819292C /* Atomic.swift */; };
+		078C95BEBB8B8E62EA23F4F4 /* JamModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E4882E94CEA1D9C16A4BB3A /* JamModel.swift */; };
+		0B05BC10478A8250AE2F6BD8 /* BassSynth.swift in Sources */ = {isa = PBXBuildFile; fileRef = F07803BFF2DB54410A43A78F /* BassSynth.swift */; };
+		0D969A598C3F8706987888C1 /* AtomicValues.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A07A4694066C7806AA44D42 /* AtomicValues.swift */; };
+		118263803A5C629D0B072875 /* JamAudioUnit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4604356786C95EC13B08349F /* JamAudioUnit.swift */; };
+		12004C18329F15AF8B71E7CD /* ChordMLWeights+Trained.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4EB73AD5B359D87A33F409A /* ChordMLWeights+Trained.swift */; };
+		146DF729CE642B07CCFD13EE /* ChordFollower.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02D27E8F756FE57360AAC193 /* ChordFollower.swift */; };
+		149E934E26C3BC5C2E7F84B5 /* AudioIO.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91B54C3EA804143A96A585EF /* AudioIO.swift */; };
+		14FC6260D70E2747EFFFCAD9 /* ChordPredictor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16750EB93307A9ECB66C2865 /* ChordPredictor.swift */; };
+		1691049D9BAA64C002DCF5DA /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C965641191A58AA2B77E78F /* ContentView.swift */; };
+		172B8E5EC249671FADFF1E71 /* JamViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDF2E487B675B63F38D75D49 /* JamViewController.swift */; };
+		1B0F1E0CF841D718C5C7CDEB /* ChordMemory.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDD15197ADA4882020AD2275 /* ChordMemory.swift */; };
+		1B4C67BFC620D04DFC329792 /* ChordMemory.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDD15197ADA4882020AD2275 /* ChordMemory.swift */; };
+		1BB72B2CE34070DD0C09E990 /* SolititoChord.swift in Sources */ = {isa = PBXBuildFile; fileRef = 992793B4399A7157939DF421 /* SolititoChord.swift */; };
+		1E7EDD4C11C42EEA865CBAB8 /* JamAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42E9CA77E77CB13E15E7D002 /* JamAudio.swift */; };
+		210919DE9657127172D7CAB2 /* KitFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = A60BC293AF8B4D92592C1D13 /* KitFormat.swift */; };
+		24DD80C48A988F978315129A /* ChordVerifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA31593AB166C599BCD8F1A7 /* ChordVerifier.swift */; };
+		2C9E3BF63C09CABE2E9B4B10 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C965641191A58AA2B77E78F /* ContentView.swift */; };
+		2CA3A2FB6F054BB2D8BF2417 /* JamAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42E9CA77E77CB13E15E7D002 /* JamAudio.swift */; };
+		2CFD43CA6B247BC51E354915 /* ResourceBundles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02FA1D3F4256E47EC0933B8A /* ResourceBundles.swift */; };
+		2E1348D808289D0F59F18352 /* JamEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 768EA5FDBCBB9D51D4BDA0D7 /* JamEngine.swift */; };
+		3106A8E39C8146F0A02A871C /* AtomicValues.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A07A4694066C7806AA44D42 /* AtomicValues.swift */; };
+		32F23CC3498A984FC834CAE7 /* BassSampler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C113AD4F9F3098E281D79EC /* BassSampler.swift */; };
+		339A7A288C582ACB0DB2A46C /* SongChords.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB09E5E169C2D0330543368D /* SongChords.swift */; };
+		3520D853F091598AF7A21297 /* ChordVerifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA31593AB166C599BCD8F1A7 /* ChordVerifier.swift */; };
+		35C68A0FC442AE4D459FDDE8 /* JamAudioUnit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4604356786C95EC13B08349F /* JamAudioUnit.swift */; };
+		3859AE7BA7490CE344F87892 /* PedalJamAU-macOS.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 0A7358D41A38E82A5F034E12 /* PedalJamAU-macOS.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		3B3DE15F6329AC4C74B10D04 /* JamEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 768EA5FDBCBB9D51D4BDA0D7 /* JamEngine.swift */; };
+		3D8E2B80D46936B769E90B10 /* ChordFollower.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02D27E8F756FE57360AAC193 /* ChordFollower.swift */; };
+		40AE8A1357E165046768441C /* ChordMLWeights+Trained.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4EB73AD5B359D87A33F409A /* ChordMLWeights+Trained.swift */; };
+		40BF0817816E7F0081CE728A /* JamKits.swift in Sources */ = {isa = PBXBuildFile; fileRef = C196521531FAFC5D1F614361 /* JamKits.swift */; };
+		435BDBF0EE0644485DEBCC89 /* ChordDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87AF5087CF9B81FC8DE6F807 /* ChordDetector.swift */; };
+		4407175984E884D012105EC1 /* JamKits.swift in Sources */ = {isa = PBXBuildFile; fileRef = C196521531FAFC5D1F614361 /* JamKits.swift */; };
+		478E930799A39BD6E20EF580 /* ResourceBundles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02FA1D3F4256E47EC0933B8A /* ResourceBundles.swift */; };
+		487FE3A00B692B7A17401AD8 /* JamKits.swift in Sources */ = {isa = PBXBuildFile; fileRef = C196521531FAFC5D1F614361 /* JamKits.swift */; };
+		4CD295771E8591862BCA6A0C /* ChordVerifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA31593AB166C599BCD8F1A7 /* ChordVerifier.swift */; };
+		50699971B46538F7D57F63B9 /* ChordVerifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA31593AB166C599BCD8F1A7 /* ChordVerifier.swift */; };
+		51CC63A4618A037686B908C2 /* ChordPredictor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16750EB93307A9ECB66C2865 /* ChordPredictor.swift */; };
+		55994EDBAFAE8107B6D10728 /* BasicPitch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19C990614213F799A3120731 /* BasicPitch.swift */; };
+		581777DED4AC53C50095DAF9 /* ChordMLWeights+Trained.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4EB73AD5B359D87A33F409A /* ChordMLWeights+Trained.swift */; };
+		58B0FADAECBEBBA218ADBCE7 /* AudioIO.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91B54C3EA804143A96A585EF /* AudioIO.swift */; };
+		6172261A95754B1884FA6897 /* ChordMemory.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDD15197ADA4882020AD2275 /* ChordMemory.swift */; };
+		61E2D9EDB95A067FEF335F54 /* SolititoChord.swift in Sources */ = {isa = PBXBuildFile; fileRef = 992793B4399A7157939DF421 /* SolititoChord.swift */; };
+		625AD9D7EEC90C032386ECF4 /* ChordMemory.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDD15197ADA4882020AD2275 /* ChordMemory.swift */; };
+		6527A2A179FE6E8E553C0326 /* BassSampler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C113AD4F9F3098E281D79EC /* BassSampler.swift */; };
+		6899FE4FFA0C45E162D57A1A /* SolititoChord.swift in Sources */ = {isa = PBXBuildFile; fileRef = 992793B4399A7157939DF421 /* SolititoChord.swift */; };
+		6941BFD5CBF25FCCF43F9887 /* PedalJamAU-iOS.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 9F6D61C23A3399453B982303 /* PedalJamAU-iOS.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		6ACE7DBAB4BC0DA6EF8C609C /* Atomic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E6FBF3F7684C78AD819292C /* Atomic.swift */; };
+		6E93A948427F1F68494E800F /* Atomic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E6FBF3F7684C78AD819292C /* Atomic.swift */; };
+		73F8225B3F42BBF54FDED688 /* JamKits.swift in Sources */ = {isa = PBXBuildFile; fileRef = C196521531FAFC5D1F614361 /* JamKits.swift */; };
+		77B20F28FC4CAD7DC988CAE1 /* SongChords.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB09E5E169C2D0330543368D /* SongChords.swift */; };
+		79459C238921CC00B0693088 /* ResourceBundles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02FA1D3F4256E47EC0933B8A /* ResourceBundles.swift */; };
+		7AA77AF0B7F7786E3586BC93 /* BassChord.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85409728338B1801371EBDC5 /* BassChord.swift */; };
+		7D9BB5EE06F3CFD29D68C8FA /* ChordDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87AF5087CF9B81FC8DE6F807 /* ChordDetector.swift */; };
+		7E70EFC9869EBF6DBB2FD582 /* KitFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = A60BC293AF8B4D92592C1D13 /* KitFormat.swift */; };
+		7E9A9D95F8CEB571460485E2 /* AtomicValues.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A07A4694066C7806AA44D42 /* AtomicValues.swift */; };
+		844746A5D1543AA0C85070BD /* BassFollow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E802C86793B9C1AFF2C5289 /* BassFollow.swift */; };
+		8648F0655C7247F6B4C27DFC /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C965641191A58AA2B77E78F /* ContentView.swift */; };
+		86E76F7C7E98DA3617E955AE /* JamModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E4882E94CEA1D9C16A4BB3A /* JamModel.swift */; };
+		875BAFA10CE2A5D2D2B5C9C0 /* PadSynth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79720D3EA10746C38F74E726 /* PadSynth.swift */; };
+		8995F1EC2E43203050396542 /* BassSynth.swift in Sources */ = {isa = PBXBuildFile; fileRef = F07803BFF2DB54410A43A78F /* BassSynth.swift */; };
+		8C93A9E937018F4404C2E208 /* BasicPitch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19C990614213F799A3120731 /* BasicPitch.swift */; };
+		90A7324544B17580C69CB89D /* ChordMLWeights+Trained.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4EB73AD5B359D87A33F409A /* ChordMLWeights+Trained.swift */; };
+		9584BCE81577C25EF1C7C179 /* ChordFollower.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02D27E8F756FE57360AAC193 /* ChordFollower.swift */; };
+		97A3C8F66822F9BD702EF018 /* ChordPredictor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16750EB93307A9ECB66C2865 /* ChordPredictor.swift */; };
+		9FB88191797B2B4C3ACDDC2D /* BasicPitch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19C990614213F799A3120731 /* BasicPitch.swift */; };
+		A05E3AB87286C284ECDCCF8C /* PedalJamApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D9ABE90771163BF2924319F /* PedalJamApp.swift */; };
+		A18201F8043E46C009146A48 /* SongChords.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB09E5E169C2D0330543368D /* SongChords.swift */; };
+		A44A8454C9D05F007EC0391C /* ResourceBundles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02FA1D3F4256E47EC0933B8A /* ResourceBundles.swift */; };
+		A5BAFD06039D59F79CD07881 /* JamAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42E9CA77E77CB13E15E7D002 /* JamAudio.swift */; };
+		A67F9D8ECAB6E001FD45C5E2 /* BassChord.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85409728338B1801371EBDC5 /* BassChord.swift */; };
+		B265B0EFC20352D4045C6C76 /* BassFollow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E802C86793B9C1AFF2C5289 /* BassFollow.swift */; };
+		B4CEE8F58942B4E7A5C77CBF /* JamModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E4882E94CEA1D9C16A4BB3A /* JamModel.swift */; };
+		B60F8B734EC46FE4EC91A752 /* KitFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = A60BC293AF8B4D92592C1D13 /* KitFormat.swift */; };
+		B625B514F5275E9006B858D1 /* BassSynth.swift in Sources */ = {isa = PBXBuildFile; fileRef = F07803BFF2DB54410A43A78F /* BassSynth.swift */; };
+		B62DC2D3DF83DCB9CA230544 /* PadSynth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79720D3EA10746C38F74E726 /* PadSynth.swift */; };
+		B70795154734BD8B02596B5E /* AtomicValues.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A07A4694066C7806AA44D42 /* AtomicValues.swift */; };
+		B910A280FFA0EA7D6969AAF1 /* BassSampler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C113AD4F9F3098E281D79EC /* BassSampler.swift */; };
+		C15FD62B0871E63A068F632B /* ChordML.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8163C2CBD448D3AFCD24B989 /* ChordML.swift */; };
+		C41776FBE6399AED3EA2C41F /* PadSynth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79720D3EA10746C38F74E726 /* PadSynth.swift */; };
+		C47846659EEE4FC67F83AF24 /* JamEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 768EA5FDBCBB9D51D4BDA0D7 /* JamEngine.swift */; };
+		C5559FE9ECAB91B3A0BBE6D8 /* BassSampler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C113AD4F9F3098E281D79EC /* BassSampler.swift */; };
+		C9B4F910F89F9BF9B2DF7AE4 /* PadSynth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79720D3EA10746C38F74E726 /* PadSynth.swift */; };
+		CBFE46C2F9F1784C56430ED3 /* ChordFollower.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02D27E8F756FE57360AAC193 /* ChordFollower.swift */; };
+		D2A5C2466E6BE653706B8E9E /* JamAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42E9CA77E77CB13E15E7D002 /* JamAudio.swift */; };
+		D42CBC044BA4DBC2563D31CB /* JamViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDF2E487B675B63F38D75D49 /* JamViewController.swift */; };
+		D8C1AC102B063C2841DFB5F7 /* ChordPredictor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16750EB93307A9ECB66C2865 /* ChordPredictor.swift */; };
+		D8E59FB5E189743EE4A56CB3 /* ChordDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87AF5087CF9B81FC8DE6F807 /* ChordDetector.swift */; };
+		DA51C37C3695557C136C0EAD /* SongChords.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB09E5E169C2D0330543368D /* SongChords.swift */; };
+		DFBFE8058EB28E57E90D1917 /* BassChord.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85409728338B1801371EBDC5 /* BassChord.swift */; };
+		E371FA0C0CBE885AE1C0B5C2 /* BassChord.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85409728338B1801371EBDC5 /* BassChord.swift */; };
+		E410B267DC1D5CDBA129821F /* BassFollow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E802C86793B9C1AFF2C5289 /* BassFollow.swift */; };
+		E4B17548751992BB4DE5F12E /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C965641191A58AA2B77E78F /* ContentView.swift */; };
+		E6D2E5CDEED855018000DD78 /* JamModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E4882E94CEA1D9C16A4BB3A /* JamModel.swift */; };
+		E72695C0C4421D286E8402ED /* BassSynth.swift in Sources */ = {isa = PBXBuildFile; fileRef = F07803BFF2DB54410A43A78F /* BassSynth.swift */; };
+		E7A9A1F82B2C0FC6B4F3ED5F /* ChordML.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8163C2CBD448D3AFCD24B989 /* ChordML.swift */; };
+		E8D0C70373765EA01B0DA521 /* BassFollow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E802C86793B9C1AFF2C5289 /* BassFollow.swift */; };
+		ECA00551DF158904420BBB5D /* KitFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = A60BC293AF8B4D92592C1D13 /* KitFormat.swift */; };
+		ED46DB111EDC19C451A1BD1E /* AudioIO.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91B54C3EA804143A96A585EF /* AudioIO.swift */; };
+		F09B5849313DA96171D67E89 /* ChordDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87AF5087CF9B81FC8DE6F807 /* ChordDetector.swift */; };
+		F1C83119FE3A1D13D0D0726B /* ChordML.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8163C2CBD448D3AFCD24B989 /* ChordML.swift */; };
+		F306BB4215C733A78B6B0EE2 /* Atomic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E6FBF3F7684C78AD819292C /* Atomic.swift */; };
+		F6C54663D91F14F6B51F3258 /* ChordML.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8163C2CBD448D3AFCD24B989 /* ChordML.swift */; };
+		FA6E1E08FF6D898056FD9661 /* BasicPitch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19C990614213F799A3120731 /* BasicPitch.swift */; };
+		FBB07E8B154990F0E348A60F /* PedalJamApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D9ABE90771163BF2924319F /* PedalJamApp.swift */; };
+		FE62A53ABE743BACF94CC4EC /* JamEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 768EA5FDBCBB9D51D4BDA0D7 /* JamEngine.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		255C55B9C570A5DEE9A73AD0 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 01BE8B55936821F9679C7908 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = CC927E53989F4851DFBF9806;
+			remoteInfo = "PedalJamAU-iOS";
+		};
+		D221918E6A3FD9D5053D6543 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 01BE8B55936821F9679C7908 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E74E6358D88485EBDA5E0131;
+			remoteInfo = "PedalJamAU-macOS";
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		801054C363B7D2C216E2E8FA /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				3859AE7BA7490CE344F87892 /* PedalJamAU-macOS.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CEAA3D7AA8952C5A6A3FB09A /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				6941BFD5CBF25FCCF43F9887 /* PedalJamAU-iOS.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		02D27E8F756FE57360AAC193 /* ChordFollower.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChordFollower.swift; sourceTree = "<group>"; };
+		02FA1D3F4256E47EC0933B8A /* ResourceBundles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResourceBundles.swift; sourceTree = "<group>"; };
+		0A7358D41A38E82A5F034E12 /* PedalJamAU-macOS.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "PedalJamAU-macOS.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
+		16750EB93307A9ECB66C2865 /* ChordPredictor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChordPredictor.swift; sourceTree = "<group>"; };
+		19C990614213F799A3120731 /* BasicPitch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BasicPitch.swift; sourceTree = "<group>"; };
+		1E802C86793B9C1AFF2C5289 /* BassFollow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BassFollow.swift; sourceTree = "<group>"; };
+		2D9ABE90771163BF2924319F /* PedalJamApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PedalJamApp.swift; sourceTree = "<group>"; };
+		3A07A4694066C7806AA44D42 /* AtomicValues.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AtomicValues.swift; sourceTree = "<group>"; };
+		42E9CA77E77CB13E15E7D002 /* JamAudio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JamAudio.swift; sourceTree = "<group>"; };
+		4604356786C95EC13B08349F /* JamAudioUnit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JamAudioUnit.swift; sourceTree = "<group>"; };
+		4E6FBF3F7684C78AD819292C /* Atomic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Atomic.swift; sourceTree = "<group>"; };
+		6E4882E94CEA1D9C16A4BB3A /* JamModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JamModel.swift; sourceTree = "<group>"; };
+		768EA5FDBCBB9D51D4BDA0D7 /* JamEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JamEngine.swift; sourceTree = "<group>"; };
+		79720D3EA10746C38F74E726 /* PadSynth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadSynth.swift; sourceTree = "<group>"; };
+		7C965641191A58AA2B77E78F /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		7E06BBA24264E9130A34FC96 /* PBAtomic.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = PBAtomic.h; sourceTree = "<group>"; };
+		8163C2CBD448D3AFCD24B989 /* ChordML.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChordML.swift; sourceTree = "<group>"; };
+		85409728338B1801371EBDC5 /* BassChord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BassChord.swift; sourceTree = "<group>"; };
+		87AF5087CF9B81FC8DE6F807 /* ChordDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChordDetector.swift; sourceTree = "<group>"; };
+		91B54C3EA804143A96A585EF /* AudioIO.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioIO.swift; sourceTree = "<group>"; };
+		992793B4399A7157939DF421 /* SolititoChord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SolititoChord.swift; sourceTree = "<group>"; };
+		9C113AD4F9F3098E281D79EC /* BassSampler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BassSampler.swift; sourceTree = "<group>"; };
+		9F6D61C23A3399453B982303 /* PedalJamAU-iOS.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = "PedalJamAU-iOS.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
+		A60BC293AF8B4D92592C1D13 /* KitFormat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KitFormat.swift; sourceTree = "<group>"; };
+		AE5BC7A92C842B925D2D5AD9 /* PedalJam-iOS.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = "PedalJam-iOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		BDD15197ADA4882020AD2275 /* ChordMemory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChordMemory.swift; sourceTree = "<group>"; };
+		C196521531FAFC5D1F614361 /* JamKits.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JamKits.swift; sourceTree = "<group>"; };
+		C6424DED085C381B3A5FD05D /* PedalJam-macOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "PedalJam-macOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		CDF2E487B675B63F38D75D49 /* JamViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JamViewController.swift; sourceTree = "<group>"; };
+		DA31593AB166C599BCD8F1A7 /* ChordVerifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChordVerifier.swift; sourceTree = "<group>"; };
+		E4EB73AD5B359D87A33F409A /* ChordMLWeights+Trained.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ChordMLWeights+Trained.swift"; sourceTree = "<group>"; };
+		EB09E5E169C2D0330543368D /* SongChords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SongChords.swift; sourceTree = "<group>"; };
+		F07803BFF2DB54410A43A78F /* BassSynth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BassSynth.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		3713563EEB7986BE01A60B4B /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				4E6FBF3F7684C78AD819292C /* Atomic.swift */,
+				3A07A4694066C7806AA44D42 /* AtomicValues.swift */,
+				768EA5FDBCBB9D51D4BDA0D7 /* JamEngine.swift */,
+				C196521531FAFC5D1F614361 /* JamKits.swift */,
+				A60BC293AF8B4D92592C1D13 /* KitFormat.swift */,
+				7E06BBA24264E9130A34FC96 /* PBAtomic.h */,
+				02FA1D3F4256E47EC0933B8A /* ResourceBundles.swift */,
+				7A458C17BC184FB6045EF69F /* Bass */,
+				60445EB1F129FCB83B76875E /* ChordFollow */,
+				AA230AC8703DDC1E3D98CAA0 /* Pad */,
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
+		60445EB1F129FCB83B76875E /* ChordFollow */ = {
+			isa = PBXGroup;
+			children = (
+				19C990614213F799A3120731 /* BasicPitch.swift */,
+				85409728338B1801371EBDC5 /* BassChord.swift */,
+				1E802C86793B9C1AFF2C5289 /* BassFollow.swift */,
+				87AF5087CF9B81FC8DE6F807 /* ChordDetector.swift */,
+				02D27E8F756FE57360AAC193 /* ChordFollower.swift */,
+				BDD15197ADA4882020AD2275 /* ChordMemory.swift */,
+				8163C2CBD448D3AFCD24B989 /* ChordML.swift */,
+				E4EB73AD5B359D87A33F409A /* ChordMLWeights+Trained.swift */,
+				16750EB93307A9ECB66C2865 /* ChordPredictor.swift */,
+				DA31593AB166C599BCD8F1A7 /* ChordVerifier.swift */,
+				992793B4399A7157939DF421 /* SolititoChord.swift */,
+				EB09E5E169C2D0330543368D /* SongChords.swift */,
+			);
+			path = ChordFollow;
+			sourceTree = "<group>";
+		};
+		6A127E51883B802C6CDCDEA8 = {
+			isa = PBXGroup;
+			children = (
+				84894B77EAD66175ADFE8770 /* App */,
+				3713563EEB7986BE01A60B4B /* Core */,
+				746FDF68C451BE3C1F89566F /* Extension */,
+				A42307FB1343ED77A5FE0B74 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		746FDF68C451BE3C1F89566F /* Extension */ = {
+			isa = PBXGroup;
+			children = (
+				4604356786C95EC13B08349F /* JamAudioUnit.swift */,
+				CDF2E487B675B63F38D75D49 /* JamViewController.swift */,
+			);
+			path = Extension;
+			sourceTree = "<group>";
+		};
+		7A458C17BC184FB6045EF69F /* Bass */ = {
+			isa = PBXGroup;
+			children = (
+				9C113AD4F9F3098E281D79EC /* BassSampler.swift */,
+				F07803BFF2DB54410A43A78F /* BassSynth.swift */,
+			);
+			path = Bass;
+			sourceTree = "<group>";
+		};
+		84894B77EAD66175ADFE8770 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				91B54C3EA804143A96A585EF /* AudioIO.swift */,
+				7C965641191A58AA2B77E78F /* ContentView.swift */,
+				42E9CA77E77CB13E15E7D002 /* JamAudio.swift */,
+				6E4882E94CEA1D9C16A4BB3A /* JamModel.swift */,
+				2D9ABE90771163BF2924319F /* PedalJamApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		A42307FB1343ED77A5FE0B74 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				AE5BC7A92C842B925D2D5AD9 /* PedalJam-iOS.app */,
+				C6424DED085C381B3A5FD05D /* PedalJam-macOS.app */,
+				9F6D61C23A3399453B982303 /* PedalJamAU-iOS.appex */,
+				0A7358D41A38E82A5F034E12 /* PedalJamAU-macOS.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		AA230AC8703DDC1E3D98CAA0 /* Pad */ = {
+			isa = PBXGroup;
+			children = (
+				79720D3EA10746C38F74E726 /* PadSynth.swift */,
+			);
+			path = Pad;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		7031031182D9048BB1000EFA /* PedalJam-macOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7D8901DA33D7678549E28223 /* Build configuration list for PBXNativeTarget "PedalJam-macOS" */;
+			buildPhases = (
+				94F4E4BFBB3EC4CB10611D00 /* Sources */,
+				801054C363B7D2C216E2E8FA /* Embed Foundation Extensions */,
+				32D76C51C8162A5C47CAC0EE /* Embed Basic Pitch Model */,
+				4824A65F0F5FF3E6D89BA317 /* Embed Bass Kits */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				5B6EE24514B658964F49D95B /* PBXTargetDependency */,
+			);
+			name = "PedalJam-macOS";
+			packageProductDependencies = (
+			);
+			productName = "PedalJam-macOS";
+			productReference = C6424DED085C381B3A5FD05D /* PedalJam-macOS.app */;
+			productType = "com.apple.product-type.application";
+		};
+		84D72520EC61E35CBDD445F4 /* PedalJam-iOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = ECECAF43CED3A4839A48875D /* Build configuration list for PBXNativeTarget "PedalJam-iOS" */;
+			buildPhases = (
+				9FC315B88297DA86A283E81B /* Sources */,
+				CEAA3D7AA8952C5A6A3FB09A /* Embed Foundation Extensions */,
+				1C91FAB749B02B04210B2D61 /* Embed Basic Pitch Model */,
+				70E54AAA3642DDC85E16AADA /* Embed Bass Kits */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				C4F54E5343657553C0904C4A /* PBXTargetDependency */,
+			);
+			name = "PedalJam-iOS";
+			packageProductDependencies = (
+			);
+			productName = "PedalJam-iOS";
+			productReference = AE5BC7A92C842B925D2D5AD9 /* PedalJam-iOS.app */;
+			productType = "com.apple.product-type.application";
+		};
+		CC927E53989F4851DFBF9806 /* PedalJamAU-iOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 6A88B8ACA8E156B259F65AD1 /* Build configuration list for PBXNativeTarget "PedalJamAU-iOS" */;
+			buildPhases = (
+				FE15CFBABC3C22F58697C71D /* Sources */,
+				9C559D63FE365A44447AED35 /* Embed Basic Pitch Model */,
+				F90E95D21602FE6FCDC69B86 /* Embed Bass Kits */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "PedalJamAU-iOS";
+			packageProductDependencies = (
+			);
+			productName = "PedalJamAU-iOS";
+			productReference = 9F6D61C23A3399453B982303 /* PedalJamAU-iOS.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		E74E6358D88485EBDA5E0131 /* PedalJamAU-macOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 294007D29B54650E9C6F8054 /* Build configuration list for PBXNativeTarget "PedalJamAU-macOS" */;
+			buildPhases = (
+				85879D6730AC33EAFCF00B65 /* Sources */,
+				80404FCA3D274697D77F17E1 /* Embed Basic Pitch Model */,
+				72CD31052D4A9E823C1B7AAF /* Embed Bass Kits */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "PedalJamAU-macOS";
+			packageProductDependencies = (
+			);
+			productName = "PedalJamAU-macOS";
+			productReference = 0A7358D41A38E82A5F034E12 /* PedalJamAU-macOS.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		01BE8B55936821F9679C7908 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					7031031182D9048BB1000EFA = {
+						DevelopmentTeam = C9LBGZNZ6P;
+					};
+					84D72520EC61E35CBDD445F4 = {
+						DevelopmentTeam = C9LBGZNZ6P;
+					};
+					CC927E53989F4851DFBF9806 = {
+						DevelopmentTeam = C9LBGZNZ6P;
+					};
+					E74E6358D88485EBDA5E0131 = {
+						DevelopmentTeam = C9LBGZNZ6P;
+					};
+				};
+			};
+			buildConfigurationList = 179C381D9ECC3B00CEF38B27 /* Build configuration list for PBXProject "PedalJam" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 6A127E51883B802C6CDCDEA8;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = A42307FB1343ED77A5FE0B74 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				E74E6358D88485EBDA5E0131 /* PedalJamAU-macOS */,
+				CC927E53989F4851DFBF9806 /* PedalJamAU-iOS */,
+				7031031182D9048BB1000EFA /* PedalJam-macOS */,
+				84D72520EC61E35CBDD445F4 /* PedalJam-iOS */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		1C91FAB749B02B04210B2D61 /* Embed Basic Pitch Model */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Embed Basic Pitch Model";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -euo pipefail\nRES=\"${BUILT_PRODUCTS_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}\"\nrm -rf \"${RES}/BasicPitch\" && mkdir -p \"${RES}/BasicPitch\"\nxcrun coremlcompiler compile \"${SRCROOT}/Resources/BasicPitch/nmp.mlpackage\" \"${RES}/BasicPitch\" > /dev/null\ncp -f \"${SRCROOT}/Resources/BasicPitch/LICENSE\" \"${RES}/BasicPitch/\"\n";
+		};
+		32D76C51C8162A5C47CAC0EE /* Embed Basic Pitch Model */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Embed Basic Pitch Model";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -euo pipefail\nRES=\"${BUILT_PRODUCTS_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}\"\nrm -rf \"${RES}/BasicPitch\" && mkdir -p \"${RES}/BasicPitch\"\nxcrun coremlcompiler compile \"${SRCROOT}/Resources/BasicPitch/nmp.mlpackage\" \"${RES}/BasicPitch\" > /dev/null\ncp -f \"${SRCROOT}/Resources/BasicPitch/LICENSE\" \"${RES}/BasicPitch/\"\n";
+		};
+		4824A65F0F5FF3E6D89BA317 /* Embed Bass Kits */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Embed Bass Kits";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -euo pipefail\nRES=\"${BUILT_PRODUCTS_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/BassKits\"\nmkdir -p \"${RES}\"\n# Gitignored (built in PedalBeat): Electric Bass, and for the pads Cello Section and Contrabass Arco.\nfor k in \"${SRCROOT}\"/Resources/BassKits/*.pbkit; do [ -f \"$k\" ] && cp -f \"$k\" \"${RES}/\"; done\n";
+		};
+		70E54AAA3642DDC85E16AADA /* Embed Bass Kits */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Embed Bass Kits";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -euo pipefail\nRES=\"${BUILT_PRODUCTS_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/BassKits\"\nmkdir -p \"${RES}\"\n# Gitignored (built in PedalBeat): Electric Bass, and for the pads Cello Section and Contrabass Arco.\nfor k in \"${SRCROOT}\"/Resources/BassKits/*.pbkit; do [ -f \"$k\" ] && cp -f \"$k\" \"${RES}/\"; done\n";
+		};
+		72CD31052D4A9E823C1B7AAF /* Embed Bass Kits */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Embed Bass Kits";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -euo pipefail\nRES=\"${BUILT_PRODUCTS_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/BassKits\"\nmkdir -p \"${RES}\"\n# Gitignored (built in PedalBeat): Electric Bass, and for the pads Cello Section and Contrabass Arco.\nfor k in \"${SRCROOT}\"/Resources/BassKits/*.pbkit; do [ -f \"$k\" ] && cp -f \"$k\" \"${RES}/\"; done\n";
+		};
+		80404FCA3D274697D77F17E1 /* Embed Basic Pitch Model */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Embed Basic Pitch Model";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -euo pipefail\nRES=\"${BUILT_PRODUCTS_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}\"\nrm -rf \"${RES}/BasicPitch\" && mkdir -p \"${RES}/BasicPitch\"\nxcrun coremlcompiler compile \"${SRCROOT}/Resources/BasicPitch/nmp.mlpackage\" \"${RES}/BasicPitch\" > /dev/null\ncp -f \"${SRCROOT}/Resources/BasicPitch/LICENSE\" \"${RES}/BasicPitch/\"\n";
+		};
+		9C559D63FE365A44447AED35 /* Embed Basic Pitch Model */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Embed Basic Pitch Model";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -euo pipefail\nRES=\"${BUILT_PRODUCTS_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}\"\nrm -rf \"${RES}/BasicPitch\" && mkdir -p \"${RES}/BasicPitch\"\nxcrun coremlcompiler compile \"${SRCROOT}/Resources/BasicPitch/nmp.mlpackage\" \"${RES}/BasicPitch\" > /dev/null\ncp -f \"${SRCROOT}/Resources/BasicPitch/LICENSE\" \"${RES}/BasicPitch/\"\n";
+		};
+		F90E95D21602FE6FCDC69B86 /* Embed Bass Kits */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Embed Bass Kits";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -euo pipefail\nRES=\"${BUILT_PRODUCTS_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/BassKits\"\nmkdir -p \"${RES}\"\n# Gitignored (built in PedalBeat): Electric Bass, and for the pads Cello Section and Contrabass Arco.\nfor k in \"${SRCROOT}\"/Resources/BassKits/*.pbkit; do [ -f \"$k\" ] && cp -f \"$k\" \"${RES}/\"; done\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		85879D6730AC33EAFCF00B65 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F306BB4215C733A78B6B0EE2 /* Atomic.swift in Sources */,
+				0D969A598C3F8706987888C1 /* AtomicValues.swift in Sources */,
+				ED46DB111EDC19C451A1BD1E /* AudioIO.swift in Sources */,
+				55994EDBAFAE8107B6D10728 /* BasicPitch.swift in Sources */,
+				7AA77AF0B7F7786E3586BC93 /* BassChord.swift in Sources */,
+				E410B267DC1D5CDBA129821F /* BassFollow.swift in Sources */,
+				32F23CC3498A984FC834CAE7 /* BassSampler.swift in Sources */,
+				E72695C0C4421D286E8402ED /* BassSynth.swift in Sources */,
+				435BDBF0EE0644485DEBCC89 /* ChordDetector.swift in Sources */,
+				CBFE46C2F9F1784C56430ED3 /* ChordFollower.swift in Sources */,
+				F1C83119FE3A1D13D0D0726B /* ChordML.swift in Sources */,
+				12004C18329F15AF8B71E7CD /* ChordMLWeights+Trained.swift in Sources */,
+				1B0F1E0CF841D718C5C7CDEB /* ChordMemory.swift in Sources */,
+				14FC6260D70E2747EFFFCAD9 /* ChordPredictor.swift in Sources */,
+				50699971B46538F7D57F63B9 /* ChordVerifier.swift in Sources */,
+				2C9E3BF63C09CABE2E9B4B10 /* ContentView.swift in Sources */,
+				1E7EDD4C11C42EEA865CBAB8 /* JamAudio.swift in Sources */,
+				118263803A5C629D0B072875 /* JamAudioUnit.swift in Sources */,
+				2E1348D808289D0F59F18352 /* JamEngine.swift in Sources */,
+				487FE3A00B692B7A17401AD8 /* JamKits.swift in Sources */,
+				86E76F7C7E98DA3617E955AE /* JamModel.swift in Sources */,
+				D42CBC044BA4DBC2563D31CB /* JamViewController.swift in Sources */,
+				B60F8B734EC46FE4EC91A752 /* KitFormat.swift in Sources */,
+				C41776FBE6399AED3EA2C41F /* PadSynth.swift in Sources */,
+				A44A8454C9D05F007EC0391C /* ResourceBundles.swift in Sources */,
+				026BF8A95D72BAF2F845E19F /* SolititoChord.swift in Sources */,
+				A18201F8043E46C009146A48 /* SongChords.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		94F4E4BFBB3EC4CB10611D00 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0511DF0B29C96404D05133CC /* Atomic.swift in Sources */,
+				7E9A9D95F8CEB571460485E2 /* AtomicValues.swift in Sources */,
+				04CE049A240BEDA4B7BCCCF4 /* AudioIO.swift in Sources */,
+				9FB88191797B2B4C3ACDDC2D /* BasicPitch.swift in Sources */,
+				A67F9D8ECAB6E001FD45C5E2 /* BassChord.swift in Sources */,
+				844746A5D1543AA0C85070BD /* BassFollow.swift in Sources */,
+				B910A280FFA0EA7D6969AAF1 /* BassSampler.swift in Sources */,
+				8995F1EC2E43203050396542 /* BassSynth.swift in Sources */,
+				F09B5849313DA96171D67E89 /* ChordDetector.swift in Sources */,
+				3D8E2B80D46936B769E90B10 /* ChordFollower.swift in Sources */,
+				E7A9A1F82B2C0FC6B4F3ED5F /* ChordML.swift in Sources */,
+				90A7324544B17580C69CB89D /* ChordMLWeights+Trained.swift in Sources */,
+				6172261A95754B1884FA6897 /* ChordMemory.swift in Sources */,
+				D8C1AC102B063C2841DFB5F7 /* ChordPredictor.swift in Sources */,
+				24DD80C48A988F978315129A /* ChordVerifier.swift in Sources */,
+				8648F0655C7247F6B4C27DFC /* ContentView.swift in Sources */,
+				D2A5C2466E6BE653706B8E9E /* JamAudio.swift in Sources */,
+				FE62A53ABE743BACF94CC4EC /* JamEngine.swift in Sources */,
+				73F8225B3F42BBF54FDED688 /* JamKits.swift in Sources */,
+				E6D2E5CDEED855018000DD78 /* JamModel.swift in Sources */,
+				7E70EFC9869EBF6DBB2FD582 /* KitFormat.swift in Sources */,
+				C9B4F910F89F9BF9B2DF7AE4 /* PadSynth.swift in Sources */,
+				FBB07E8B154990F0E348A60F /* PedalJamApp.swift in Sources */,
+				2CFD43CA6B247BC51E354915 /* ResourceBundles.swift in Sources */,
+				61E2D9EDB95A067FEF335F54 /* SolititoChord.swift in Sources */,
+				339A7A288C582ACB0DB2A46C /* SongChords.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9FC315B88297DA86A283E81B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6E93A948427F1F68494E800F /* Atomic.swift in Sources */,
+				3106A8E39C8146F0A02A871C /* AtomicValues.swift in Sources */,
+				149E934E26C3BC5C2E7F84B5 /* AudioIO.swift in Sources */,
+				FA6E1E08FF6D898056FD9661 /* BasicPitch.swift in Sources */,
+				DFBFE8058EB28E57E90D1917 /* BassChord.swift in Sources */,
+				E8D0C70373765EA01B0DA521 /* BassFollow.swift in Sources */,
+				6527A2A179FE6E8E553C0326 /* BassSampler.swift in Sources */,
+				B625B514F5275E9006B858D1 /* BassSynth.swift in Sources */,
+				7D9BB5EE06F3CFD29D68C8FA /* ChordDetector.swift in Sources */,
+				146DF729CE642B07CCFD13EE /* ChordFollower.swift in Sources */,
+				F6C54663D91F14F6B51F3258 /* ChordML.swift in Sources */,
+				40AE8A1357E165046768441C /* ChordMLWeights+Trained.swift in Sources */,
+				625AD9D7EEC90C032386ECF4 /* ChordMemory.swift in Sources */,
+				97A3C8F66822F9BD702EF018 /* ChordPredictor.swift in Sources */,
+				4CD295771E8591862BCA6A0C /* ChordVerifier.swift in Sources */,
+				E4B17548751992BB4DE5F12E /* ContentView.swift in Sources */,
+				2CA3A2FB6F054BB2D8BF2417 /* JamAudio.swift in Sources */,
+				3B3DE15F6329AC4C74B10D04 /* JamEngine.swift in Sources */,
+				4407175984E884D012105EC1 /* JamKits.swift in Sources */,
+				078C95BEBB8B8E62EA23F4F4 /* JamModel.swift in Sources */,
+				ECA00551DF158904420BBB5D /* KitFormat.swift in Sources */,
+				875BAFA10CE2A5D2D2B5C9C0 /* PadSynth.swift in Sources */,
+				A05E3AB87286C284ECDCCF8C /* PedalJamApp.swift in Sources */,
+				79459C238921CC00B0693088 /* ResourceBundles.swift in Sources */,
+				1BB72B2CE34070DD0C09E990 /* SolititoChord.swift in Sources */,
+				77B20F28FC4CAD7DC988CAE1 /* SongChords.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FE15CFBABC3C22F58697C71D /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6ACE7DBAB4BC0DA6EF8C609C /* Atomic.swift in Sources */,
+				B70795154734BD8B02596B5E /* AtomicValues.swift in Sources */,
+				58B0FADAECBEBBA218ADBCE7 /* AudioIO.swift in Sources */,
+				8C93A9E937018F4404C2E208 /* BasicPitch.swift in Sources */,
+				E371FA0C0CBE885AE1C0B5C2 /* BassChord.swift in Sources */,
+				B265B0EFC20352D4045C6C76 /* BassFollow.swift in Sources */,
+				C5559FE9ECAB91B3A0BBE6D8 /* BassSampler.swift in Sources */,
+				0B05BC10478A8250AE2F6BD8 /* BassSynth.swift in Sources */,
+				D8E59FB5E189743EE4A56CB3 /* ChordDetector.swift in Sources */,
+				9584BCE81577C25EF1C7C179 /* ChordFollower.swift in Sources */,
+				C15FD62B0871E63A068F632B /* ChordML.swift in Sources */,
+				581777DED4AC53C50095DAF9 /* ChordMLWeights+Trained.swift in Sources */,
+				1B4C67BFC620D04DFC329792 /* ChordMemory.swift in Sources */,
+				51CC63A4618A037686B908C2 /* ChordPredictor.swift in Sources */,
+				3520D853F091598AF7A21297 /* ChordVerifier.swift in Sources */,
+				1691049D9BAA64C002DCF5DA /* ContentView.swift in Sources */,
+				A5BAFD06039D59F79CD07881 /* JamAudio.swift in Sources */,
+				35C68A0FC442AE4D459FDDE8 /* JamAudioUnit.swift in Sources */,
+				C47846659EEE4FC67F83AF24 /* JamEngine.swift in Sources */,
+				40BF0817816E7F0081CE728A /* JamKits.swift in Sources */,
+				B4CEE8F58942B4E7A5C77CBF /* JamModel.swift in Sources */,
+				172B8E5EC249671FADFF1E71 /* JamViewController.swift in Sources */,
+				210919DE9657127172D7CAB2 /* KitFormat.swift in Sources */,
+				B62DC2D3DF83DCB9CA230544 /* PadSynth.swift in Sources */,
+				478E930799A39BD6E20EF580 /* ResourceBundles.swift in Sources */,
+				6899FE4FFA0C45E162D57A1A /* SolititoChord.swift in Sources */,
+				DA51C37C3695557C136C0EAD /* SongChords.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		5B6EE24514B658964F49D95B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = E74E6358D88485EBDA5E0131 /* PedalJamAU-macOS */;
+			targetProxy = D221918E6A3FD9D5053D6543 /* PBXContainerItemProxy */;
+		};
+		C4F54E5343657553C0904C4A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = CC927E53989F4851DFBF9806 /* PedalJamAU-iOS */;
+			targetProxy = 255C55B9C570A5DEE9A73AD0 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		012CC8389B76D485F6A616DB /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = Extension/Support/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.pedaljam.app.au;
+				PRODUCT_NAME = PedalJamAU;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		59F1269B14C6F983297059B0 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = PedalJam;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "PedalJam listens to your guitar to hear the chords you play.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIBackgroundModes = audio;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.pedaljam.app;
+				PRODUCT_NAME = PedalJam;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		848A254AB36EFAACB64B1859 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = C9LBGZNZ6P;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				HEADER_SEARCH_PATHS = "$(SRCROOT)/Core";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) PEDALBEAT_NO_ORT";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OBJC_BRIDGING_HEADER = "Core/PedalJam-Bridging-Header.h";
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		85B9CFADD4AF00996A30CE8C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = PedalJam;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "PedalJam listens to your guitar to hear the chords you play.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIBackgroundModes = audio;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.pedaljam.app;
+				PRODUCT_NAME = PedalJam;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		9A6F2F2FEF042CB8B7576B12 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "Extension/Support/PedalJamAU-macOS.entitlements";
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = Extension/Support/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.pedaljam.app.au;
+				PRODUCT_NAME = PedalJamAU;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+		A9237BEA8554119E8D7986B1 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = "App/Support/PedalJam-macOS.entitlements";
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = PedalJam;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "PedalJam listens to your guitar to hear the chords you play.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.pedaljam.app;
+				PRODUCT_NAME = PedalJam;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		C6FCFB7488AE361DA1DBA134 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = "App/Support/PedalJam-macOS.entitlements";
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = PedalJam;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "PedalJam listens to your guitar to hear the chords you play.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.pedaljam.app;
+				PRODUCT_NAME = PedalJam;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		D5AEDD0423F012FF7452B963 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = C9LBGZNZ6P;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				HEADER_SEARCH_PATHS = "$(SRCROOT)/Core";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) PEDALBEAT_NO_ORT";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OBJC_BRIDGING_HEADER = "Core/PedalJam-Bridging-Header.h";
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		DE3E4789622BC626C40B6154 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = Extension/Support/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.pedaljam.app.au;
+				PRODUCT_NAME = PedalJamAU;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		F4E51E0AEA673033F89CE4CF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "Extension/Support/PedalJamAU-macOS.entitlements";
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = Extension/Support/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.pedaljam.app.au;
+				PRODUCT_NAME = PedalJamAU;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		179C381D9ECC3B00CEF38B27 /* Build configuration list for PBXProject "PedalJam" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D5AEDD0423F012FF7452B963 /* Debug */,
+				848A254AB36EFAACB64B1859 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		294007D29B54650E9C6F8054 /* Build configuration list for PBXNativeTarget "PedalJamAU-macOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F4E51E0AEA673033F89CE4CF /* Debug */,
+				9A6F2F2FEF042CB8B7576B12 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		6A88B8ACA8E156B259F65AD1 /* Build configuration list for PBXNativeTarget "PedalJamAU-iOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DE3E4789622BC626C40B6154 /* Debug */,
+				012CC8389B76D485F6A616DB /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		7D8901DA33D7678549E28223 /* Build configuration list for PBXNativeTarget "PedalJam-macOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C6FCFB7488AE361DA1DBA134 /* Debug */,
+				A9237BEA8554119E8D7986B1 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		ECECAF43CED3A4839A48875D /* Build configuration list for PBXNativeTarget "PedalJam-iOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				85B9CFADD4AF00996A30CE8C /* Debug */,
+				59F1269B14C6F983297059B0 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 01BE8B55936821F9679C7908 /* Project object */;
+}

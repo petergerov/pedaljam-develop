@@ -1,0 +1,8 @@
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+.idea/
+.DS_Store
+# Bass kits: built in PedalBeat (Tools/KitBuilder), copied here; too big for git.
+Resources/BassKits/*.pbkit
