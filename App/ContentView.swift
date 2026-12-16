@@ -650,7 +650,7 @@ private struct BassCard: View {
     @Bindable var model: JamModel
     var body: some View {
         Card(title: "Bass", on: Binding(get: { model.bassOn }, set: { model.bassOn = $0; model.apply() }),
-             help: "The bass plays the chord you play, in the rhythm you pick: Held (one long note), Roots, Root and Fifth, Pulse (eighths) or Walking; or Octaver: your lowest note an octave down, as you play it (like an octave pedal), no chord needed. Sounds: real basses, a cello section and a contrabass; more as .pbkit kits (Import Kit under Pads).") {
+             help: "The bass plays the chord you play, in the rhythm you pick: Held (one long note), Roots, Root and Fifth, Pulse (eighths) or Walking; or Octaver: your lowest note an octave down on the bass, as you play it, no chord needed; or Octave Pedal: your guitar itself an octave down, like an OC-2 (single notes). Sounds: real basses, a cello section and a contrabass; more as .pbkit kits (Import Kit under Pads).") {
             Picker("Rhythm", selection: Binding(get: { model.bassStyle }, set: { model.bassStyle = $0; model.apply() })) {
                 ForEach(BassStyle.allCases, id: \.rawValue) { Text($0.name).tag($0) }
             }

@@ -6,3 +6,5 @@ xcuserdata/
 .DS_Store
 # Bass kits: built in PedalBeat (Tools/KitBuilder), copied here; too big for git.
 Resources/BassKits/*.pbkit
+# Third-party downloads to look at (not ours to redistribute).
+tmp/

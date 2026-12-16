@@ -34,6 +34,9 @@ var latencies: [Double] = []
 var events = 0
 /// OCT_BASS=1: the bass's note (`bassNote`: at strums, held) instead of the tracker's.
 let judgeBass = env["OCT_BASS"] == "1"
+/// OCT_DIVIDER=250 (a fixed low-pass, Hz, as an OC-2) or follow:1.3 (just above the tracker's note, × that): the pitch
+/// the OC-2-style divider follows (its key's zero crossings in the last 40 ms) instead of the tracker's note.
+let dividerSpec = env["OCT_DIVIDER"]
 var intervals = [Int](repeating: 0, count: 12)
 
 for path in CommandLine.arguments.dropFirst() {
@@ -61,13 +64,34 @@ for path in CommandLine.arguments.dropFirst() {
     let x = buf.floatChannelData![0]
     let n = Int(buf.frameLength)
     var held: [(Double, Int)] = []
+    let divider = OctaveDivider()
+    divider.setSampleRate(sr)
+    var crossings: [Int] = []
+    let scratch = UnsafeMutablePointer<Float>.allocate(capacity: 512)
+    defer { scratch.deallocate() }
     var f = 0
     while f < n {
         let k = min(512, n - f)
         tracker.process(left: x + f, right: nil, frames: k)
         f += k
         let time = Double(f) / sr
-        let heard = judgeBass ? tracker.bassNote : tracker.note
+        var heard = judgeBass ? tracker.bassNote : tracker.note
+        if let spec = dividerSpec {
+            var hz: Float = Float(spec) ?? 250
+            if spec.hasPrefix("follow") {
+                let factor = Float(spec.split(separator: ":").last ?? "1.3") ?? 1.3
+                hz = tracker.note >= 0 ? 440 * powf(2, (Float(tracker.note) - 69) / 12) * factor : 250
+            }
+            divider.process(x + f - k, into: scratch, frames: k, cutoffHz: hz, gain: 0) { crossings.append($0) }
+            // The key's pitch: the median period of the crossings in the last 40 ms.
+            let recent = crossings.suffix(12).filter { $0 >= f - Int(0.04 * sr) }
+            if recent.count >= 3 {
+                let periods = zip(recent.dropFirst(), recent).map { Double($0 - $1) }.sorted()
+                heard = Int((69 + 12 * log2(sr / periods[periods.count / 2] / 440)).rounded())
+            } else {
+                heard = -1
+            }
+        }
         held.append((time, heard))
         let truth = lowest(at: time)
         if let tr = truth, tr <= highestMIDI {

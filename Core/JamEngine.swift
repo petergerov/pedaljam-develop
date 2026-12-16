@@ -13,6 +13,9 @@ public enum BassStyle: Int, CaseIterable, Sendable {
     /// The guitar's lowest note an octave down, as it is played (a BOSS OC-5's "Lowest"): no chord, no pattern, heard in
     /// ~60 ms (`LowNoteTracker`). The pads keep following the chord.
     case octaver
+    /// An octave pedal's sound (a BOSS OC-2's divider, `OctaveDivider`): the guitar itself an octave down, every period
+    /// at once; its low-pass follows the lowest note (`LowNoteTracker`). Single notes; chords stumble.
+    case octavePedal
 
     public var name: String {
         switch self {
@@ -22,6 +25,7 @@ public enum BassStyle: Int, CaseIterable, Sendable {
         case .pulse: "Pulse"
         case .walking: "Walking"
         case .octaver: "Octaver"
+        case .octavePedal: "Octave Pedal"
         }
     }
 
@@ -33,7 +37,7 @@ public enum BassStyle: Int, CaseIterable, Sendable {
         case .rootFifth: [(0, 0, 1.9, 0.85), (2, 7, 1.9, 0.75)]
         case .pulse: (0..<8).map { (Double($0) / 2, 0, 0.42, $0 % 2 == 0 ? 0.85 : 0.6) }
         case .walking: [(0, 0, 0.9, 0.85), (1, 4, 0.9, 0.7), (2, 7, 0.9, 0.78), (3, 9, 0.9, 0.7)]
-        case .octaver: []
+        case .octaver, .octavePedal: []
         }
     }
 }
@@ -162,7 +166,16 @@ public final class JamEngine: @unchecked Sendable {
     private var soundingEnd: Double = -1
     /// The Octaver style's tracker of the guitar's lowest note, and whether it ran in the last buffer.
     private let lowNote = LowNoteTracker()
-    private var octaverWasOn = false
+    /// The style the last buffer had (a change to or from the Octaver styles resets them).
+    private var lastStyle = -1
+    /// Octave Pedal: the divider, the guitar in mono and its octave (one buffer, at most `maxFrames`).
+    private let divider = OctaveDivider()
+    private static let maxFrames = 4096
+    private let monoIn = UnsafeMutablePointer<Float>.allocate(capacity: JamEngine.maxFrames)
+    private let pedalOut = UnsafeMutablePointer<Float>.allocate(capacity: JamEngine.maxFrames)
+    private var pedalFrames = 0
+
+    deinit { monoIn.deallocate(); pedalOut.deallocate() }
     private var soundingVelocity: Float = 0
     private static let writtenRoot = 36    // C2: the follower moves it −5…+6 to the chord's root
     private static let writtenChord = BassChord(root: 0, quality: .major)
@@ -187,6 +200,7 @@ public final class JamEngine: @unchecked Sendable {
         pad.setSampleRate(sampleRate)
         bassFollow.setSampleRate(sampleRate)
         lowNote.setSampleRate(sampleRate)
+        divider.setSampleRate(sampleRate)
     }
 
     // MARK: Parameters
@@ -264,13 +278,35 @@ public final class JamEngine: @unchecked Sendable {
         // The guitar heard, metered before anything is written (the output may be the input's own buffers).
         inputMeter.feed(inputL, inputR, frames: frames, sampleRate: sampleRate)
         if let inputL { bassFollow.feedAudio(left: inputL, right: inputR, frames: frames) }
-        // The Octaver's tracker hears the guitar before anything is written too.
+        // The Octaver's tracker (and the Octave Pedal's divider) hear the guitar before anything is written too.
         let octaver = bassStyle.value == BassStyle.octaver.rawValue
-        if octaver != octaverWasOn {
-            lowNote.reset(); bass.allNotesOff(); soundingEnd = -1
-            octaverWasOn = octaver
+        let pedal = bassStyle.value == BassStyle.octavePedal.rawValue
+        if bassStyle.value != lastStyle {
+            if octaver || pedal || lastStyle >= BassStyle.octaver.rawValue {
+                lowNote.reset(); divider.reset(); bass.allNotesOff(); soundingEnd = -1
+            }
+            lastStyle = bassStyle.value
         }
-        if octaver, let inputL { lowNote.process(left: inputL, right: inputR, frames: frames) }
+        if octaver || pedal, let inputL { lowNote.process(left: inputL, right: inputR, frames: frames) }
+        pedalFrames = 0
+        if pedal, let inputL {
+            // Just above the lowest note heard (a lower one passes at once); none heard: an OC-2's ~250 Hz.
+            let hz: Float = lowNote.note >= 0 ? 1.15 * 440 * powf(2, (Float(lowNote.note) - 69) / 12) : 250
+            var done = 0
+            while done < frames {
+                let n = min(Self.maxFrames, frames - done)
+                for i in 0..<n { monoIn[i] = inputR.map { 0.5 * (inputL[done + i] + $0[done + i]) } ?? inputL[done + i] }
+                // Only the first `maxFrames` are kept to be mixed (hosts' buffers are smaller); the rest is followed.
+                if done == 0 {
+                    for i in 0..<n { pedalOut[i] = 0 }
+                    divider.process(monoIn, into: pedalOut, frames: n, cutoffHz: hz, gain: 1)
+                    pedalFrames = n
+                } else {
+                    divider.process(monoIn, into: monoIn, frames: n, cutoffHz: hz, gain: 0)
+                }
+                done += n
+            }
+        }
         // Kits handed over by `JamKits`.
         let bb = bassKitSlot.published.load(ordering: .acquiring)
         if bb != bass.sampleKitBits { bass.setSampleKit(bits: bb); bassKitSlot.inUse.store(bb, ordering: .releasing) }
@@ -378,6 +414,11 @@ public final class JamEngine: @unchecked Sendable {
             bass.render(left: left + done, right: right + done, frames: n, gain: bassGain)
             pad.render(left: left + done, right: right + done, frames: n, gain: padVolume.value)
             done += n
+        }
+        // Octave Pedal: the divider's octave, at the bass's volume.
+        if pedalFrames > 0, isPlaying {
+            let g = 2 * bassGain
+            for i in 0..<pedalFrames { left[i] += g * pedalOut[i]; right[i] += g * pedalOut[i] }
         }
         let vol = volume.value
         var peak: Float = 0, sum: Float = 0

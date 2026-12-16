@@ -13,6 +13,8 @@ progression and then expects the next chord). A beat clock at the tempo (Play, B
   keeping each note's degree (`BassFollow.transposed`), Instant: a chord taken between beats moves the note sounding.
   Or **Octaver** (try, 16.12.2026): the guitar's lowest note an octave down as it is played, no chord and no pattern
   (`LowNoteTracker`, like a BOSS OC-5's "Lowest"; docs/chord-speed-plan.md, step 10).
+  Or **Octave Pedal** (try, 17.12.2026): the guitar itself an octave down, as a BOSS OC-2 makes it (`OctaveDivider`:
+  a flip-flop at the zero crossings), its low-pass following the lowest note; instant, for single notes.
   Sounds: PedalBeat's sampled bass kits (Electric Bass, Cello Section, Contrabass Arco, or any imported .pbkit) or
   the synth bass.
 - **Pads**: `PadSynth` (docs/pads.md in PedalBeat): Shimmer, Glass, Cloud, Warm, Dark Drone, Strings, Celli,
@@ -97,7 +99,7 @@ On a Mac: the app in `~/Applications` (or `/Applications`), opened once; if a ho
 | `Resources/BassKits` | built by PedalBeat's `Tools/KitBuilder`, gitignored (copy them in) | |
 | `Tools/JamDemo` | new: guitar recordings through PedalJam to WAV, and how often it follows the played chord | |
 | `Core/MIDIClockFollower.swift`, `App/MIDIClockInput.swift`, `Tools/ClockTest` | new: MIDI Clock in (the app) | |
-| `Core/Bass/LowNoteTracker.swift`, `Tools/OctaverProbe` | new: the Octaver style's lowest-note tracker, and its measurement against GuitarSet's notes | |
+| `Core/Bass/LowNoteTracker.swift`, `Core/Bass/OctaveDivider.swift`, `Tools/OctaverProbe` | new: the Octaver style's lowest-note tracker, and its measurement against GuitarSet's notes | |
 | `Tools/RootProbe` | new: how soon after a strum the root can be heard (Basic Pitch, YIN): the measurement that left "the root first" out | |
 
 The copies drift from PedalBeat. If PedalJam stays, the shared code (ChordFollow, Bass, Pad, KitFormat) belongs in

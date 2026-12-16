@@ -94,3 +94,35 @@ on 40 Rock and Singer-Songwriter comping takes and 24 solo takes (single notes):
 
 Also found: the pattern styles scheduled each note `done` frames late (its 64-frame chunk's offset counted twice):
 up to a buffer late (11 ms at 512). Fixed on this branch.
+
+### How octave pedals do it (17.12.2026)
+
+- **Chris Hooker's OC-D2** (free VST2, closed source; its manual describes the circuit): a model of the BOSS OC-2.
+  The guitar is low-passed (~200–300 Hz) towards a sine of its fundamental; a flip-flop toggles between +1 and −1
+  at every positive zero crossing: a square at half the frequency, an octave down (a second flip-flop: two). Out:
+  the square (gated or following the guitar's envelope), or the filtered guitar multiplied by ±1 ("polarity
+  multiplier", A: at zero crossings; B, the OC-2's: at the peaks, smoother). Zero latency: nothing is recognised,
+  every period is followed. Its manual: chords are not supported (more zero crossings than the lowest note's).
+- **Audiority Octaver 82** (Windows installer, closed source; not unpacked): by its name the 1982 OC-2 again.
+- So the OC-2 family is instant because it never knows the note; the OC-5's polyphonic "Lowest" is not published.
+- Idea from this: the OC-2's divider behind a low-pass that follows our tracker's lowest note (just above it): a new,
+  lower note passes at once, the chord's other notes are filtered out.
+
+### The OC-2's divider behind a low-pass that follows the tracker (17.12.2026)
+
+`OctaveDivider` (the OC-2's flip-flop and polarity multiplier) with its key low-pass fixed (as an OC-2) or just above
+`LowNoteTracker`'s note. `OctaverProbe OCT_DIVIDER=…`: the pitch the divider follows (its key's zero crossings over
+40 ms, so a little later than it really is), against the lowest note annotated:
+
+| Key low-pass | Comping: right | new lowest note within 0.5 s | Solo: right | within 0.5 s | median |
+|---|---:|---:|---:|---:|---:|
+| fixed 250 Hz (an OC-2) | 14 % | 61 % | 64 % | 95 % | 42 ms |
+| fixed 150 Hz | 22 % | 70 % | 40 % | 78 % | 69 ms |
+| following the tracker × 1.3 | 21 % | 74 % | 63 % | 95 % | 40 ms |
+| following the tracker × 1.15 | 23 % | 76 % | 62 % | 95 % | 41 ms |
+| (the Octaver's tracker, for comparison) | 50 % | 81 % | 64 % | 93 % | 80 ms |
+
+The following low-pass helps chords a little (14 → 23 %), far from the tracker: a 4th-order low-pass at 1.15 × the
+lowest note takes ~9 dB off its fifth, and the mic'd acoustic guitar's fundamental is weaker than its overtones. On
+single notes the divider is as right as the tracker and sooner. In the app as a style "Octave Pedal" (the guitar's own
+sound an octave down, at the bass's volume) to compare live with an electric guitar.
