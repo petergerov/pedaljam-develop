@@ -256,6 +256,8 @@ final class ChordDetector: @unchecked Sendable {
     /// At a strum, the chord from the notes just begun (Basic Pitch's onsets above `onset`); the bass from those above
     /// `onset × bassShare`. On: the chord heard without the last one's notes still ringing.
     struct FreshNotes { var on = false; var onset: Float = 0.3; var bassShare: Float = 0.5; var blend: Float = -1
+        /// How much of all the notes sounding is added at a strum (their thirds: major or minor).
+        var mix: Float = 0
         /// Fresh notes a strum has at least (one is a melody note).
         var minNotes = 3 }
     nonisolated(unsafe) static var freshNotes = FreshNotes()
@@ -793,7 +795,7 @@ final class ChordDetector: @unchecked Sendable {
             peak = max(peak, a)
             let isFresh = !strum || (a > 0.2 && rawOnsets[p] > fresh.onset * fresh.bassShare)
             if a > 0.3 && lowest < 0 && isFresh { lowest = p }
-            let w = strum ? (a > 0.2 ? rawOnsets[p] : 0) : max(0, a - 0.08)
+            let w = strum ? (a > 0.2 ? rawOnsets[p] : 0) + fresh.mix * max(0, a - 0.08) : max(0, a - 0.08)
             chroma[(p + BasicPitchEngine.lowestMIDI) % 12] += w
         }
         if lowest >= 0 {

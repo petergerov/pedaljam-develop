@@ -28,6 +28,7 @@ if let v = env["JAM_FRESH"] { ChordDetector.freshNotes.on = v == "1" }
 if let v = env["JAM_FRESH_ONSET"].flatMap(Float.init) { ChordDetector.freshNotes.onset = v }
 if let v = env["JAM_FRESH_BASS"].flatMap(Float.init) { ChordDetector.freshNotes.bassShare = v }
 if let v = env["JAM_FRESH_MIN"].flatMap(Int.init) { ChordDetector.freshNotes.minNotes = v }
+if let v = env["JAM_FRESH_MIX"].flatMap(Float.init) { ChordDetector.freshNotes.mix = v }
 if let v = env["JAM_FRESH_BLEND"].flatMap(Float.init) { ChordDetector.freshNotes.blend = v }
 if let v = env["JAM_LOUDROOT"] { ChordDetector.holdsLoudRoot = v == "1" }
 if let v = env["JAM_BLEND"].flatMap(Float.init) { ChordDetector.basicPitchTuning.onsetBlend = v }
@@ -137,6 +138,7 @@ for path in args.dropFirst(2) {
     // …and when the model's own run (no smoothing, no priors) first had it.
     var rawAt = [Double?](repeating: nil, count: changeTimes.count)
     var lastRuns = 0
+    var changeLog: [String] = [], pendingChange: Int? = nil, changeStart = 0.0
     var bassAt = [Double?](repeating: nil, count: changeTimes.count), padAt = bassAt
     var wrong = 0
     var f = 0
@@ -149,6 +151,20 @@ for path in args.dropFirst(2) {
         let t = Double(f) / sr
         let followed = engine.followedChord
         if followed != last {
+            // JAM_DIAG: every change after the first 4 s: when, to what, was it wrong, at a strum; how long it held
+            // (filled in at the next change), and the chord played then.
+            if env["JAM_DIAG"] == "1", t > measureAfter {
+                if let i = pendingChange { changeLog[i] += String(format: " %.3f", t - changeStart) }
+                let played = truth.first { $0.0 <= t && t < $0.1 }
+                let before = truth.last { $0.1 <= t }
+                let live = LiveChord(name: followed)
+                let bad = live.map { l in !truth.contains { $0.0 - 0.3 <= t && t < $0.1 && $0.2 == l.root && $0.3 == l.minor } } ?? false
+                changeLog.append(String(format: "CHG %@ %.3f %@ %d %d %@ %@ %@", name, t, followed, bad ? 1 : 0,
+                                        engine.bassFollow.detector.lastRunStrum ? 1 : 0,
+                                        played.map { "\($0.2)\($0.3 ? "m" : "")" } ?? "-",
+                                        before.map { "\($0.2)\($0.3 ? "m" : "")" } ?? "-", last.isEmpty ? "-" : last))
+                pendingChange = changeLog.count - 1; changeStart = t
+            }
             changes.append(String(format: "%.1f %@", t, followed))
             // A change to a chord not played now (nor within 0.3 s): wrong.
             if t > measureAfter, let live = LiveChord(name: followed),
@@ -190,6 +206,8 @@ for path in args.dropFirst(2) {
         f += k
     }
     if env["JAM_DIAG"] == "1" {
+        if let i = pendingChange { changeLog[i] += String(format: " %.3f", Double(n) / sr - changeStart) }
+        changeLog.forEach { print($0) }
         let style = name.split(separator: "_").dropFirst().first.map { String($0.prefix { $0.isLetter }) } ?? "?"
         for (i, d) in diagAt.enumerated() {
             print(String(format: "DIAG %@ %@ %@ %.3f %.3f", style, d ?? "end", name, bassAt[i] ?? -1, rawAt[i] ?? -1))

@@ -113,3 +113,27 @@ Singer-Songwriter and Rock (72 takes):
 
 Below 0.35 s, more of the time right and more changes followed, but about twice the wrong changes: the next step is
 to find where those come from (short flickers at a strum?) and keep them out without the time.
+
+### The wrong changes of fresh notes (17.12.2026)
+
+`JAM_DIAG=1` also logs every change (`CHG`: when, to what, wrong or not, at a strum, how long it held, the chord
+played). Singer-Songwriter and Rock, fresh notes (onset 0.5, ≥ 3 notes, novelty 0.2) against now:
+
+- Not short flickers: of 213 wrong changes 84 held ≥ 1 s (now: 61 of 109).
+- The most: the right root, major and minor swapped (95; now 61); at a strum mostly minor heard for major (48).
+- They are spread over the takes; e.g. 03_SS1-68-E: C♯m and Bm heard in the E chord (now too, less often): the
+  player colours E (E6 has a C♯), heard sooner now.
+
+What was tried (SS and Rock):
+
+| | right | followed | median | wrong / min |
+|---|---:|---:|---:|---:|
+| now | 71.3 % | 88 % | 0.31 s | 2.9 |
+| fresh, novelty 0.2 | 75.6 % | 92 % | 0.24 s | 5.7 |
+| … and 0.6 of all notes mixed in at a strum (`JAM_FRESH_MIX`, the thirds) | 76.2 % | 93 % | 0.24 s | 5.4 |
+| … and the instant lock stricter (`JAM_FASTCONF` 0.8 / off) | 75.9 % | 93 % | 0.24 s | 5.1–5.2 |
+| **fresh, mix 0.6, novelty 0.4 (as now)** | **73.8 %** | **91 %** | **0.27 s** | **4.3** |
+
+The last on all 180 takes: right 57.0 → 59.8 %, followed 74 → 78 %, median 0.35 → 0.33 s, wrong 4.6 → 7.1 / min (Rock
+0.25 → 0.22 s, Singer-Songwriter 0.38 → 0.34 s). Faster and more often right, with more changes heard that the
+annotation does not have (colour notes among them): to be judged by ear, live.
