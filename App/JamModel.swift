@@ -60,6 +60,7 @@ final class JamModel {
     var padSound: PadSound = .shimmer
     var padChange: PadChange = .quick
     var playAhead = true
+    var chordChanges: ChordChanges = .steady
     var guitarThru = true
     var guitarVolume: Double = 1
     var masterVolume: Double = 0.8
@@ -143,6 +144,7 @@ final class JamModel {
         padSound = PadSound(rawValue: Int(jam.get(.padSound))) ?? .shimmer
         padChange = PadChange(rawValue: Int(jam.get(.padChange))) ?? .quick
         playAhead = jam.get(.playAhead) >= 0.5
+        chordChanges = ChordChanges(rawValue: Int(jam.get(.chordChanges))) ?? .steady
         guitarThru = jam.get(.guitarThru) >= 0.5
         guitarVolume = Double(jam.get(.guitarLevel))
         masterVolume = Double(jam.get(.volume))
@@ -188,6 +190,7 @@ final class JamModel {
         write(.padSound, Float(padSound.rawValue))
         write(.padChange, Float(padChange.rawValue))
         write(.playAhead, playAhead ? 1 : 0)
+        write(.chordChanges, Float(chordChanges.rawValue))
         write(.guitarThru, guitarThru ? 1 : 0)
         write(.guitarLevel, Float(guitarVolume))
         write(.volume, Float(masterVolume))
@@ -358,7 +361,8 @@ final class JamModel {
     private func save() {
         let d: [String: Any] = ["tempo": tempo, "bassOn": bassOn, "bassVolume": bassVolume, "bassStyle": bassStyle.rawValue,
                                 "bassKitID": bassKitID ?? "", "padOn": padOn, "padVolume": padVolume,
-                                "padSound": padSound.rawValue, "padChange": padChange.rawValue, "playAhead": playAhead, "guitarThru": guitarThru,
+                                "padSound": padSound.rawValue, "padChange": padChange.rawValue, "playAhead": playAhead,
+                                "chordChanges": chordChanges.rawValue, "guitarThru": guitarThru,
                                 "guitarVolume": guitarVolume, "masterVolume": masterVolume,
                                 "clockSource": clockSource ?? ""]
         UserDefaults.standard.set(d, forKey: Self.savedKey)
@@ -376,6 +380,7 @@ final class JamModel {
         padSound = (d["padSound"] as? Int).flatMap(PadSound.init(rawValue:)) ?? padSound
         padChange = (d["padChange"] as? Int).flatMap(PadChange.init(rawValue:)) ?? padChange
         playAhead = d["playAhead"] as? Bool ?? playAhead
+        chordChanges = (d["chordChanges"] as? Int).flatMap(ChordChanges.init(rawValue:)) ?? chordChanges
         guitarThru = d["guitarThru"] as? Bool ?? guitarThru
         guitarVolume = d["guitarVolume"] as? Double ?? guitarVolume
         masterVolume = d["masterVolume"] as? Double ?? masterVolume

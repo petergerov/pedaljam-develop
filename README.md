@@ -179,6 +179,12 @@ recording twice, so kinder than a real second verse).
 Tried and left out: Basic Pitch every 0.05 s (no faster in the median, 6.3 wrong / min), one confirmation less in
 the detector (the same, 6.0 / min). Pads "take" is where their crossfade starts.
 
+### Chord Changes: Steady or Fast (try, 17.12.2026)
+
+In the Guitar card. Fast hears a strum's chord from the notes just struck (Basic Pitch's onsets), leaving out the last
+chord's still ringing. Singer-Songwriter and Rock takes: median 0.31 → 0.27 s (Rock 0.22 s), more of the time right
+(71 → 74 %), wrong changes 2.9 → 4.3 a minute (some are colour notes heard as another chord). docs/chord-speed-plan.md.
+
 ### The beat, the strum, the key (16.12.2026, docs/chord-speed-plan.md)
 
 - **The beat** (`ChordDetector.BeatTuning`, Bass Follow's beat clock): chords change on beats 1 and 3. A change heard

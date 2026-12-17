@@ -454,6 +454,18 @@ private struct InputCard: View {
                     Button("Audio Settings…") { settingsShown = true }.buttonStyle(.bordered)
                 }
             }
+            HStack {
+                Text("Chord changes")
+                Spacer()
+                Picker("Chord changes", selection: Binding(get: { model.chordChanges },
+                                                           set: { model.chordChanges = $0; model.apply() })) {
+                    ForEach(ChordChanges.allCases, id: \.self) { Text($0.name).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
+            }
+            .help("Steady: the bass and pads take a chord once all the notes sounding say so. Fast: at a strum, the chord is heard from the notes just struck, the last chord's still ringing left out: a new chord comes sooner (Rock about 0.22 s, songs about 0.34 s), with a few more wrong changes (a colour note may sound like another chord).")
             Toggle("Play ahead when a part comes again", isOn: Binding(get: { model.playAhead }, set: { model.playAhead = $0; model.apply() }))
                 .help("PedalJam learns the chords as you play. When a verse or chorus comes again and its chords come as learned, the bass and pads change on the learned beat, not after hearing the chord. Off: they always wait to hear it (a little later, a few wrong changes less).")
             Toggle("Hear my guitar through PedalJam", isOn: Binding(get: { model.guitarThru }, set: { model.guitarThru = $0; model.apply() }))

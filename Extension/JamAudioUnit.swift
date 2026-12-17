@@ -84,7 +84,7 @@ public final class JamAudioUnit: AUAudioUnit, @unchecked Sendable {
         .volume: "Volume", .tempo: "Tempo", .hostSync: "Follow Host Tempo", .bassOn: "Bass", .bassVolume: "Bass Level",
         .bassStyle: "Bass Style", .padOn: "Pads", .padVolume: "Pads Level", .padSound: "Pads Sound",
         .guitarThru: "Guitar Through", .playing: "Play", .inputSource: "Guitar Input", .guitarLevel: "Guitar Level",
-        .padChange: "Pads Change", .playAhead: "Play Ahead",
+        .padChange: "Pads Change", .playAhead: "Play Ahead", .chordChanges: "Chord Changes",
     ]
 
     private func makeParameterTree() -> AUParameterTree {
@@ -97,6 +97,7 @@ public final class JamAudioUnit: AUAudioUnit, @unchecked Sendable {
             case .padSound: (0, Float(PadSound.count - 1), .indexed, PadSound.allCases.map(\.name))
             case .inputSource: (0, Float(JamInputSource.allCases.count - 1), .indexed, JamInputSource.allCases.map(\.name))
             case .padChange: (0, Float(PadChange.allCases.count - 1), .indexed, PadChange.allCases.map(\.name))
+            case .chordChanges: (0, Float(ChordChanges.allCases.count - 1), .indexed, ChordChanges.allCases.map(\.name))
             }
             let prm = AUParameterTree.createParameter(
                 withIdentifier: String(describing: p), name: Self.names[p] ?? "\(p)", address: p.rawValue,

@@ -113,6 +113,7 @@ for path in args.dropFirst(2) {
     engine.set(.bassStyle, Float(style.rawValue))
     engine.set(.padSound, Float(padSound.rawValue))
     if env["JAM_PADCHANGE"] == "smooth" { engine.set(.padChange, Float(PadChange.smooth.rawValue)) }
+    if env["JAM_FAST"] == "1" { engine.set(.chordChanges, Float(ChordChanges.fast.rawValue)) }
     if let v = env["JAM_MEMCOMMIT"] { engine.set(.playAhead, v == "1" ? 1 : 0) }
     engine.set(.playing, 1)
 

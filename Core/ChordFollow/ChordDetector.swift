@@ -255,12 +255,14 @@ final class ChordDetector: @unchecked Sendable {
     nonisolated(unsafe) static var holdsLoudRoot = true
     /// At a strum, the chord from the notes just begun (Basic Pitch's onsets above `onset`); the bass from those above
     /// `onset × bassShare`. On: the chord heard without the last one's notes still ringing.
-    struct FreshNotes { var on = false; var onset: Float = 0.3; var bassShare: Float = 0.5; var blend: Float = -1
+    struct FreshNotes { var on = false; var onset: Float = 0.5; var bassShare: Float = 0.5; var blend: Float = -1
         /// How much of all the notes sounding is added at a strum (their thirds: major or minor).
-        var mix: Float = 0
+        var mix: Float = 0.6
         /// Fresh notes a strum has at least (one is a melody note).
         var minNotes = 3 }
     nonisolated(unsafe) static var freshNotes = FreshNotes()
+    /// Chord Changes Fast (`JamParam.chordChanges`): fresh notes on for this detector (1) or as `freshNotes.on` (0).
+    let fastChanges = AtomicInt(0)
     /// Whether the newest run heard a strum (fresh notes).
     private(set) var lastRunStrum = false
     private(set) var rawBest = -1
@@ -785,7 +787,7 @@ final class ChordDetector: @unchecked Sendable {
         // not from the last chord's notes still ringing (docs/chord-speed-plan.md, "fresh notes").
         let fresh = Self.freshNotes
         var strum = false
-        if fresh.on {
+        if fresh.on || fastChanges.value == 1 {
             var n = 0
             for p in 0..<BasicPitchEngine.pitches where basicPitchNotes[p] > 0.2 && rawOnsets[p] > fresh.onset { n += 1 }
             strum = n >= fresh.minNotes

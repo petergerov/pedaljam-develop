@@ -44,7 +44,19 @@ public enum JamParam: UInt64, CaseIterable, Sendable {
          padChange,
          /// Play Ahead: once a passage comes again (a verse, the chorus) and its chords came as learned, the bass and
          /// pads change on the learned beat by themselves, not after hearing the chord.
-         playAhead
+         playAhead,
+         /// Chord Changes (`ChordChanges`): Steady, or Fast (a strum's chord from the notes just struck: sooner, a few
+         /// more wrong changes; docs/chord-speed-plan.md, "Fresh notes").
+         chordChanges
+}
+
+/// How quickly the bass and pads take a new chord.
+public enum ChordChanges: Int, CaseIterable, Sendable {
+    /// Every chord heard from all the notes sounding: fewer wrong changes.
+    case steady
+    /// At a strum, the chord from the notes just struck (the last chord's still ringing left out): sooner.
+    case fast
+    public var name: String { self == .steady ? "Steady" : "Fast" }
 }
 
 /// How the pads move to a new chord.
@@ -199,6 +211,7 @@ public final class JamEngine: @unchecked Sendable {
         case .guitarLevel: guitarLevel.value = min(max(v, 0), 1.5)
         case .padChange: padChange.value = min(max(Int(v.rounded()), 0), PadChange.allCases.count - 1)
         case .playAhead: playAhead.value = v >= 0.5 ? 1 : 0
+        case .chordChanges: bassFollow.detector.fastChanges.value = v >= 0.5 ? 1 : 0
         }
     }
 
@@ -219,6 +232,7 @@ public final class JamEngine: @unchecked Sendable {
         case .guitarLevel: guitarLevel.value
         case .padChange: Float(padChange.value)
         case .playAhead: Float(playAhead.value)
+        case .chordChanges: Float(bassFollow.detector.fastChanges.value)
         }
     }
 

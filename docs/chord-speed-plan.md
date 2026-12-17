@@ -137,3 +137,9 @@ What was tried (SS and Rock):
 The last on all 180 takes: right 57.0 → 59.8 %, followed 74 → 78 %, median 0.35 → 0.33 s, wrong 4.6 → 7.1 / min (Rock
 0.25 → 0.22 s, Singer-Songwriter 0.38 → 0.34 s). Faster and more often right, with more changes heard that the
 annotation does not have (colour notes among them): to be judged by ear, live.
+
+### In the app: Chord Changes Steady / Fast (17.12.2026)
+
+A setting (Guitar card; plug-in parameter "Chord Changes", address 15): Steady as before, Fast the fresh notes (onset
+0.5, ≥ 3 notes, 0.6 of all notes mixed in, novelty 0.4). Checked through the engine (`JAM_FAST=1`), SS and Rock:
+Steady 71.3 % right, 0.31 s, 2.9 wrong / min (unchanged); Fast 73.8 %, 0.27 s, 4.3 / min. To be judged live.
