@@ -20,6 +20,17 @@ let writeWAV = env["JAM_WAV"] != "0"
 // Knobs for measuring (unset: the app's values).
 if let v = env["JAM_INSTANTALL"] { ChordFollower.instantTakesAll = v == "1" }
 if let v = env["JAM_HOP"].flatMap(Int.init) { BasicPitchEngine.minRunEvery = v }
+if let v = env["JAM_LAG"].flatMap(Int.init) { BasicPitchEngine.lagFrames = v }
+if let v = env["JAM_AVG"].flatMap(Int.init) { BasicPitchEngine.averageFrames = v }
+if env["JAM_DIAG"] == "1" || env["JAM_RUNS"] == "1" { ChordDetector.measuresRaw = true }
+if let v = env["JAM_ONSETFRAMES"].flatMap(Int.init) { BasicPitchEngine.onsetFrames = v }
+if let v = env["JAM_FRESH"] { ChordDetector.freshNotes.on = v == "1" }
+if let v = env["JAM_FRESH_ONSET"].flatMap(Float.init) { ChordDetector.freshNotes.onset = v }
+if let v = env["JAM_FRESH_BASS"].flatMap(Float.init) { ChordDetector.freshNotes.bassShare = v }
+if let v = env["JAM_FRESH_MIN"].flatMap(Int.init) { ChordDetector.freshNotes.minNotes = v }
+if let v = env["JAM_FRESH_BLEND"].flatMap(Float.init) { ChordDetector.freshNotes.blend = v }
+if let v = env["JAM_LOUDROOT"] { ChordDetector.holdsLoudRoot = v == "1" }
+if let v = env["JAM_BLEND"].flatMap(Float.init) { ChordDetector.basicPitchTuning.onsetBlend = v }
 if let v = env["JAM_FASTCONF"].flatMap(Float.init) { ChordDetector.basicPitchTuning.fastConfidence = v }
 if let v = env["JAM_CONFIRM_ONSET"].flatMap(Int.init) { ChordDetector.basicPitchTuning.confirmOnset = v }
 if let v = env["JAM_CONFIRM_SUSTAIN"].flatMap(Int.init) { ChordDetector.basicPitchTuning.confirmSustain = v }
@@ -116,9 +127,16 @@ for path in args.dropFirst(2) {
     var match = 0, counted = 0
     // Latency: from each played change (the annotation) to the bass following it / the pads taking it.
     var changeTimes: [(t: Double, end: Double, root: Int, minor: Bool)] = []
+    var prevOf: [(Int, Bool)] = []
     for (i, c) in truth.enumerated() where i > 0 && (truth[i - 1].2 != c.2 || truth[i - 1].3 != c.3) && c.0 > measureAfter {
         changeTimes.append((c.0, c.1, c.2, c.3))
+        prevOf.append((truth[i - 1].2, truth[i - 1].3))
     }
+    // JAM_DIAG=1: what is followed 0.3 s after each change: right, still the chord before, another, or none.
+    var diagAt = [String?](repeating: nil, count: changeTimes.count)
+    // …and when the model's own run (no smoothing, no priors) first had it.
+    var rawAt = [Double?](repeating: nil, count: changeTimes.count)
+    var lastRuns = 0
     var bassAt = [Double?](repeating: nil, count: changeTimes.count), padAt = bassAt
     var wrong = 0
     var f = 0
@@ -138,6 +156,28 @@ for path in args.dropFirst(2) {
             last = followed
         }
         let liveNow = LiveChord(name: followed), padNow = engine.pad.takenHarmony
+        let det = engine.bassFollow.detector
+        let raw = det.rawBest
+        if env["JAM_RUNS"] == "1", det.rawRuns != lastRuns {
+            lastRuns = det.rawRuns
+            print("RUN \(name) " + String(format: "%.4f %d ", t, det.rawNear ? 1 : 0)
+                  + det.rawScores.map { String(format: "%.3f", $0) }.joined(separator: " "))
+            if env["JAM_NOTES"] == "1" {
+                var line = "NOTES \(name) " + String(format: "%.4f %d", t, det.rawNear ? 1 : 0)
+                for i in 0..<88 { line += String(format: " %.2f", det.rawNotes[i]) }
+                for i in 0..<88 { line += String(format: " %.2f", det.rawOnsets[i]) }
+                print(line)
+            }
+        }
+        for (i, c) in changeTimes.enumerated() where rawAt[i] == nil && t >= c.t - 0.05 && t < c.end
+            && raw == c.root + (c.minor ? 12 : 0) { rawAt[i] = max(t - c.t, 0) }
+        for (i, c) in changeTimes.enumerated() where diagAt[i] == nil && t >= c.t + 0.3 {
+            let l = liveNow
+            diagAt[i] = l == nil ? "none" : (l!.root == c.root && l!.minor == c.minor) ? "right"
+                : (l!.root == prevOf[i].0 && l!.minor == prevOf[i].1) ? "before"
+                : (l!.root == c.root) ? "quality" : "other"
+            if c.end - c.t < 0.6 { diagAt[i]! += "-short" }
+        }
         for (i, c) in changeTimes.enumerated() where t >= c.t - 0.05 && t < c.end {
             if bassAt[i] == nil, let l = liveNow, l.root == c.root, l.minor == c.minor { bassAt[i] = max(t - c.t, 0) }
             if padAt[i] == nil, let p = padNow, p.root == c.root, (p.quality == .minor) == c.minor { padAt[i] = max(t - c.t, 0) }
@@ -148,6 +188,12 @@ for path in args.dropFirst(2) {
             if live.root == c.2 && live.minor == c.3 { match += 1 }
         }
         f += k
+    }
+    if env["JAM_DIAG"] == "1" {
+        let style = name.split(separator: "_").dropFirst().first.map { String($0.prefix { $0.isLetter }) } ?? "?"
+        for (i, d) in diagAt.enumerated() {
+            print(String(format: "DIAG %@ %@ %@ %.3f %.3f", style, d ?? "end", name, bassAt[i] ?? -1, rawAt[i] ?? -1))
+        }
     }
     totalMatch += match; totalFrames += counted
     let bl = bassAt.compactMap { $0 }, pl = padAt.compactMap { $0 }

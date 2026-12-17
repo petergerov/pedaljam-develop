@@ -249,6 +249,26 @@ final class ChordDetector: @unchecked Sendable {
         var fastConfidence: Float = 0.6
     }
     nonisolated(unsafe) static var basicPitchTuning = BasicPitchTuning()
+    /// Tools: keep `rawBest`, the best chord on the newest model run's notes alone (-1: none yet).
+    nonisolated(unsafe) static var measuresRaw = false
+    /// Mid-sustain: hold the chord while its root is still loud and the new one's root is weaker.
+    nonisolated(unsafe) static var holdsLoudRoot = true
+    /// At a strum, the chord from the notes just begun (Basic Pitch's onsets above `onset`); the bass from those above
+    /// `onset × bassShare`. On: the chord heard without the last one's notes still ringing.
+    struct FreshNotes { var on = false; var onset: Float = 0.3; var bassShare: Float = 0.5; var blend: Float = -1
+        /// Fresh notes a strum has at least (one is a melody note).
+        var minNotes = 3 }
+    nonisolated(unsafe) static var freshNotes = FreshNotes()
+    /// Whether the newest run heard a strum (fresh notes).
+    private(set) var lastRunStrum = false
+    private(set) var rawBest = -1
+    /// …its 24 scores (root + 12 if minor), whether the run was near a strum (a new harmonic onset), the runs so far.
+    private(set) var rawScores = [Float](repeating: 0, count: 24)
+    private(set) var rawNear = false
+    private(set) var rawRuns = 0
+    /// …and the run's 88 note activations and onsets (tools).
+    let rawNotes = UnsafeMutablePointer<Float>.allocate(capacity: BasicPitchEngine.pitches)
+    let rawOnsets = UnsafeMutablePointer<Float>.allocate(capacity: BasicPitchEngine.pitches)
     /// Default Basic Pitch: the best on every measurement (docs/bass-follow.md, 7).
     private let timbreCode = AtomicInt(ChordTimbre.basicPitch.rawValue)
     private var appliedTimbre = ChordTimbre.mixed.rawValue
@@ -316,6 +336,7 @@ final class ChordDetector: @unchecked Sendable {
     }
 
     deinit {
+        rawNotes.deallocate(); rawOnsets.deallocate()
         fifo.deallocate(); frame.deallocate(); window.deallocate(); basicPitchNotes.deallocate()
     }
 
@@ -750,24 +771,39 @@ final class ChordDetector: @unchecked Sendable {
     /// its overtones), bass from the lowest notes that clearly sound; chords scored by their tones against
     /// the rival third and the notes outside them, then the same priors and stabilizing as the others.
     private func processBasicPitch() -> LiveChord? {
-        guard let seq = basicPitch.latestNotes(after: basicPitchSeq, into: basicPitchNotes) else { return nil }
+        guard let seq = basicPitch.latestNotes(after: basicPitchSeq, into: basicPitchNotes,
+                                               onsets: rawOnsets) else { return nil }
+        if Self.measuresRaw { for i in 0..<BasicPitchEngine.pitches { rawNotes[i] = basicPitchNotes[i] } }
         basicPitchSeq = seq
         var nearOnset = hopsSinceOnset <= Self.solititoOnsetHops
         for i in 0..<12 { chroma[i] = 0; bassPC[i] = 0 }
         var lowest = -1
         var peak: Float = 0
+        // A strum: notes that sound and just began (Basic Pitch's onsets). Then the chord is heard from those only,
+        // not from the last chord's notes still ringing (docs/chord-speed-plan.md, "fresh notes").
+        let fresh = Self.freshNotes
+        var strum = false
+        if fresh.on {
+            var n = 0
+            for p in 0..<BasicPitchEngine.pitches where basicPitchNotes[p] > 0.2 && rawOnsets[p] > fresh.onset { n += 1 }
+            strum = n >= fresh.minNotes
+        }
         for p in 0..<BasicPitchEngine.pitches {
             let a = basicPitchNotes[p]
             peak = max(peak, a)
-            if a > 0.3 && lowest < 0 { lowest = p }
-            chroma[(p + BasicPitchEngine.lowestMIDI) % 12] += max(0, a - 0.08)
+            let isFresh = !strum || (a > 0.2 && rawOnsets[p] > fresh.onset * fresh.bassShare)
+            if a > 0.3 && lowest < 0 && isFresh { lowest = p }
+            let w = strum ? (a > 0.2 ? rawOnsets[p] : 0) : max(0, a - 0.08)
+            chroma[(p + BasicPitchEngine.lowestMIDI) % 12] += w
         }
         if lowest >= 0 {
             // The lowest sounding note and the ones just above it, fading over an octave.
             for p in lowest..<min(lowest + 12, BasicPitchEngine.pitches) {
-                bassPC[(p + BasicPitchEngine.lowestMIDI) % 12] += basicPitchNotes[p] * expf(-Float(p - lowest) / 4)
+                let isFresh = !strum || rawOnsets[p] > fresh.onset * fresh.bassShare
+                bassPC[(p + BasicPitchEngine.lowestMIDI) % 12] += isFresh ? basicPitchNotes[p] * expf(-Float(p - lowest) / 4) : 0
             }
         }
+        lastRunStrum = strum
         guard silenceHops < Self.holdSilenceHops, peak > 0.25 else { return locked }
         normalize(&chroma)
         normalize(&bassPC)
@@ -776,10 +812,28 @@ final class ChordDetector: @unchecked Sendable {
         var hangSum: Float = 0
         for i in 0..<12 { change += abs(chroma[i] - hangChroma[i]); hangSum += hangChroma[i] }
         if hangSum > 1e-6 && change < Self.basicPitchTuning.novelty && locked != nil { nearOnset = false }
-        let a: Float = nearOnset ? Self.basicPitchTuning.onsetBlend : Self.basicPitchTuning.sustainBlend
+        var a: Float = nearOnset ? Self.basicPitchTuning.onsetBlend : Self.basicPitchTuning.sustainBlend
+        if strum, fresh.blend >= 0 { a = fresh.blend }
         for i in 0..<12 {
             hangChroma[i] = hangChroma[i] * (1 - a) + chroma[i] * a
             hangBass[i] = hangBass[i] * (1 - a) + bassPC[i] * a
+        }
+        // Tools: the best chord on this run's notes alone (no smoothing, no priors), root + 12 if minor.
+        if Self.measuresRaw {
+            var best: Float = -.infinity
+            for c in 0..<24 {
+                let r = c % 12, minor = c >= 12
+                let third = (r + (minor ? 3 : 4)) % 12, rival = (r + (minor ? 4 : 3)) % 12, fifth = (r + 7) % 12
+                var outside: Float = 0
+                for i in 0..<12 where i != r && i != third && i != fifth { outside += chroma[i] }
+                let colour = chroma[(r + 10) % 12] + chroma[(r + 11) % 12] + chroma[(r + 9) % 12]
+                let s = chroma[r] + 0.9 * chroma[third] + 0.7 * chroma[fifth]
+                    - 0.8 * chroma[rival] - 0.35 * (outside - colour) - 0.15 * colour + 0.4 * bassPC[r]
+                rawScores[c] = s
+                if s > best { best = s; rawBest = c }
+            }
+            rawNear = nearOnset
+            rawRuns += 1
         }
         var maxS: Float = -.infinity
         for c in 0..<24 {
@@ -1043,7 +1097,7 @@ final class ChordDetector: @unchecked Sendable {
 
         // Mid-sustain: if the locked root is still loud, don't jump to a chord that barely has it
         // (classic F ↔ Am chatter — both contain A and C). Skip on Solitito (pitch probs ≈ 1).
-        if !isFrameModelActive, !nearOnset, hangChroma[locked!.root] > 0.1,
+        if Self.holdsLoudRoot, !isFrameModelActive, !nearOnset, hangChroma[locked!.root] > 0.1,
            hangChroma[incoming.chord.root] < hangChroma[locked!.root] * 0.85 {
             candidate = nil
             candidateCount = 0

@@ -29,6 +29,8 @@ final class BasicPitchEngine: @unchecked Sendable {
     nonisolated(unsafe) static var averageFrames = 3
     /// Samples (22.05 kHz) between model runs at least (2205 = 0.1 s); more when the device is slow.
     nonisolated(unsafe) static var minRunEvery = 2205
+    /// The newest frames (to the window's end) whose onsets are reported with a run (`latestNotes(onsets:)`).
+    nonisolated(unsafe) static var onsetFrames = 12
     /// Tools: run `nmp.onnx` with ONNX Runtime instead of Core ML (to compare; the apps have no ONNX Runtime).
     nonisolated(unsafe) static var onnxRuntime = false
 
@@ -40,11 +42,16 @@ final class BasicPitchEngine: @unchecked Sendable {
     var predictionCount: Int { shared.predSeq.load(ordering: .acquiring) }
 
     /// Audio thread: copies the newest note activations (88) when newer than `seq`.
-    func latestNotes(after seq: Int, into out: UnsafeMutablePointer<Float>) -> Int? {
+    func latestNotes(after seq: Int, into out: UnsafeMutablePointer<Float>,
+                     onsets: UnsafeMutablePointer<Float>? = nil) -> Int? {
         let s = shared.predSeq.load(ordering: .acquiring)
         guard s != seq, s > 0 else { return nil }
         let p = shared.pred + (s & 1) * Self.pitches
         for i in 0..<Self.pitches { out[i] = p[i] }
+        if let onsets {
+            let o = shared.onsetPred + (s & 1) * Self.pitches
+            for i in 0..<Self.pitches { onsets[i] = o[i] }
+        }
         guard shared.predSeq.load(ordering: .acquiring) - s < 2 else { return nil }
         return s
     }
@@ -95,6 +102,8 @@ private final class BasicPitchShared: @unchecked Sendable {
     let ring: UnsafeMutablePointer<Float>
     /// Newest activations, double-buffered: slot `predSeq & 1` is complete once `predSeq` is stored.
     let pred: UnsafeMutablePointer<Float>
+    /// The same runs' onsets: per note the strongest onset over the newest `onsetFrames` frames (to the window's end).
+    let onsetPred: UnsafeMutablePointer<Float>
     let predSeq = Atomic<Int>(0)
     let write = Atomic<Int>(0)
     let read = Atomic<Int>(0)
@@ -110,9 +119,11 @@ private final class BasicPitchShared: @unchecked Sendable {
         ring.initialize(repeating: 0, count: Self.capacity)
         pred = .allocate(capacity: 2 * BasicPitchEngine.pitches)
         pred.initialize(repeating: 0, count: 2 * BasicPitchEngine.pitches)
+        onsetPred = .allocate(capacity: 2 * BasicPitchEngine.pitches)
+        onsetPred.initialize(repeating: 0, count: 2 * BasicPitchEngine.pitches)
     }
 
-    deinit { ring.deallocate(); pred.deallocate() }
+    deinit { ring.deallocate(); pred.deallocate(); onsetPred.deallocate() }
 
     /// Audio thread: never blocks or allocates; drops what does not fit.
     func push(left: UnsafePointer<Float>, right: UnsafePointer<Float>?, frames: Int) {
@@ -147,11 +158,13 @@ private final class BasicPitchWorker: @unchecked Sendable {
     private var input: MLMultiArray?
     private var features: MLFeatureProvider?
     private var noteBuffer: MLMultiArray?
+    private var onsetBuffer: MLMultiArray?
     private let options = MLPredictionOptions()
     /// The model's input, and its output of the 88 note activations (`Identity` is the contour, `Identity_2` the
     /// onsets: the same order as the ONNX version's outputs).
     private static let inputName = "input_2"
     private static let notesName = "Identity_1"
+    private static let onsetsName = "Identity_2"
     #if !PEDALBEAT_NO_ORT
     private var session: OpaquePointer?
     #endif
@@ -171,6 +184,7 @@ private final class BasicPitchWorker: @unchecked Sendable {
     private static let minGap = 882
     private var linear = [Float](repeating: 0, count: E.windowSamples)
     private var notes = [Float](repeating: 0, count: E.frames * E.pitches)
+    private var onsets = [Float](repeating: 0, count: E.frames * E.pitches)
 
     /// Live: run less often when the device is slow. Inline (tools, tests): a fixed cadence, so results
     /// do not depend on the machine's load.
@@ -233,6 +247,7 @@ private final class BasicPitchWorker: @unchecked Sendable {
         options.outputBackings = backings
         model = m; input = a; features = f
         noteBuffer = backings[Self.notesName] as? MLMultiArray
+        onsetBuffer = backings[Self.onsetsName] as? MLMultiArray
         return noteBuffer != nil
     }
 
@@ -332,6 +347,15 @@ private final class BasicPitchWorker: @unchecked Sendable {
             // Not on the CPU (the model's outputs are float32 there); slower, but any type.
             for f in 0..<E.frames { for q in 0..<E.pitches { notes[f * E.pitches + q] = a[f * s1 + q * s2].floatValue } }
         }
+        // The onsets: only the newest frames are used.
+        if let o = out.featureValue(for: Self.onsetsName)?.multiArrayValue ?? onsetBuffer, o.dataType == .float32,
+           o.shape.count == 3, o.shape[1].intValue == E.frames, o.shape[2].intValue == E.pitches {
+            let t1 = o.strides[1].intValue, t2 = o.strides[2].intValue
+            let p = o.dataPointer.bindMemory(to: Float.self, capacity: o.count)
+            for f in max(0, E.frames - E.onsetFrames)..<E.frames {
+                for q in 0..<E.pitches { onsets[f * E.pitches + q] = p[f * t1 + q * t2] }
+            }
+        }
         return true
     }
 
@@ -363,6 +387,9 @@ private final class BasicPitchWorker: @unchecked Sendable {
             var s: Float = 0
             for f in (last - k + 1)...last { s += notes[f * E.pitches + p] }
             slot[p] = s / Float(k)
+            var o: Float = 0
+            for f in max(0, E.frames - E.onsetFrames)..<E.frames { o = max(o, onsets[f * E.pitches + p]) }
+            shared.onsetPred[(next & 1) * E.pitches + p] = o
         }
         shared.predSeq.store(next, ordering: .releasing)
     }

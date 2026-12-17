@@ -69,3 +69,47 @@ root heard after the strum:
 Every "other" would be a wrong bass note. Basic Pitch is unreliable at its window's edge (the reason for its 70 ms
 lag), and a time-domain pitch detector on a strummed chord is either rarely sure or often wrong. Left out; a model
 trained for it (step 5) might do better.
+
+## Below 0.35 s? Where the time goes (17.12.2026, branch fresh-notes)
+
+All 180 comping takes, JamDemo with `JAM_DIAG=1` (what is followed 0.3 s after each change, and when the model's own
+run first had the chord) and `JAM_RUNS=1` / `JAM_NOTES=1` (every model run logged, rules tried offline).
+
+- The latency is two groups, the median of 0.35 s falls between them: ~40 % of the changes in 0.10–0.25 s, ~35 % only
+  after 0.5–2 s, 26 % never. 0.3 s after a change the chord before is still followed in 40 % (Singer-Songwriter 48 %).
+- The annotations are on time: the new chord's notes begin a median 0.01–0.02 s after the annotated change.
+- Basic Pitch hears it fast: one run alone (no smoothing, no priors) has the new chord within 0.25 s for 67 % of the
+  changes (median 0.13 s; Rock 86 %, Singer-Songwriter 75 %), against 29 % followed. But one run alone changes to a
+  wrong chord 130 times a minute; the waiting is the filter against that.
+- Simpler rules on the runs (k runs in a row, a margin, quick at a strum and strict while a chord rings) do no better:
+  at the wrong changes of now (~5 / min) every one is back at 0.35–0.5 s. The detector's priors earn their keep.
+- Holding the loud root does not act with Basic Pitch. A lower novelty (`JAM_NOVELTY=0.2`, SS and Rock): median
+  0.31 → 0.27 s, wrong 2.9 → 4.1 / min.
+
+### Fresh notes: the chord from the notes just struck
+
+At a strum the chord is heard from the notes Basic Pitch hears begin (its onsets, `Identity_2`, newest 12 frames),
+not from all that sound (the last chord's still ring). `ChordDetector.freshNotes` (off by default), knobs
+`JAM_FRESH`, `JAM_FRESH_ONSET`, `JAM_FRESH_MIN` (fresh notes a strum has at least), `JAM_FRESH_BASS`, `JAM_FRESH_BLEND`.
+
+All 180 takes:
+
+| | right | changes followed | median | wrong / min |
+|---|---:|---:|---:|---:|
+| now | 57.0 % | 74 % | 0.35 s | 4.6 |
+| fresh, onset 0.3 | 61.2 % | 82 % | 0.29 s | 12.9 |
+| fresh, onset 0.5 | 62.8 % | 82 % | 0.29 s | 11.8 |
+| fresh, onset 0.5, ≥ 3 notes | 61.6 % | 80 % | 0.33 s | 8.7 |
+| fresh, onset 0.5, ≥ 4 notes | 61.2 % | 79 % | 0.34 s | 7.1 |
+
+Singer-Songwriter and Rock (72 takes):
+
+| | right | followed | median (Rock / SS) | wrong / min |
+|---|---:|---:|---:|---:|
+| now | 71.3 % | 88 % | 0.31 s (0.25 / 0.38) | 2.9 |
+| fresh, onset 0.5 | 75.4 % | 92 % | 0.23 s (0.19 / 0.31) | 7.4 |
+| fresh, onset 0.5, ≥ 3 notes | 74.6 % | 91 % | 0.26 s (0.21 / 0.35) | 5.2 |
+| … and novelty 0.2 | 75.6 % | 92 % | 0.24 s (0.20 / 0.34) | 5.7 |
+
+Below 0.35 s, more of the time right and more changes followed, but about twice the wrong changes: the next step is
+to find where those come from (short flickers at a strum?) and keep them out without the time.
